@@ -13,7 +13,8 @@ import {
 } from "@/lib/kida/captain-server";
 import { MapView } from "@/components/raah/MapView";
 import { CaptainControls } from "@/components/kida/CaptainControls";
-import type { Selection } from "@/lib/raah/types";
+import type { Selection, VehicleId } from "@/lib/raah/types";
+import { vehicleMeta } from "@/lib/raah/pricing";
 
 export const Route = createFileRoute("/captain")({ component: CaptainRegularApp });
 
@@ -73,6 +74,17 @@ const VEHICLES: { id: VehicleChoice; label: string }[] = [
   { id: "sedan", label: "Sedan cab" },
   { id: "xl", label: "7-seater cab" },
 ];
+
+function captainQuoteBreakdown(booking: { vehicle_id: string; client_fare_preview: Record<string, unknown> | null; is_free_ride: boolean }) {
+  const distance = Number(booking.client_fare_preview?.km);
+  if (!Number.isFinite(distance) || distance <= 0) return null;
+  const rate = vehicleMeta(booking.vehicle_id as VehicleId).perKm;
+  return {
+    captainFarePaise: Math.round(rate * distance) * 100,
+    customerPlatformFeePaise: booking.is_free_ride ? 0 : Math.round(distance) * 100,
+    distance,
+  };
+}
 
 function money(paise: unknown): string {
   const amount = typeof paise === "number" ? paise : typeof paise === "string" ? Number(paise) : NaN;
@@ -637,11 +649,18 @@ function CaptainRegularApp() {
                     <p className="mt-2 font-semibold">{typeof booking.pickup.label === "string" ? booking.pickup.label : "Pickup location"}</p>
                     <p className="text-xs text-neutral-500">{typeof booking.pickup.line === "string" ? booking.pickup.line : ""}</p>
                     <p className="my-2 text-sm">↓ {typeof booking.dropoff.label === "string" ? booking.dropoff.label : "Destination"}</p>
+                    {captainQuoteBreakdown(booking) ? (
+                      <div className="my-3 rounded-xl bg-yellow-50 p-3 text-sm">
+                        <p className="flex justify-between"><span>Captain earns · 100% vehicle fare</span><b>{money(captainQuoteBreakdown(booking)!.captainFarePaise)}</b></p>
+                        <p className="mt-1 flex justify-between text-xs"><span>Extra ₹1/km fee paid by customer</span><b>{money(captainQuoteBreakdown(booking)!.customerPlatformFeePaise)}</b></p>
+                        <p className="mt-1 text-xs text-neutral-500">Collected platform fees are recorded in your company ledger, not deducted from earnings.</p>
+                      </div>
+                    ) : <p className="my-2 text-xs text-neutral-500">Route estimate pending verification.</p>}
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-bold">{booking.client_fare_preview?.total ? money(Number(booking.client_fare_preview.total) * 100) : "Fare estimate pending"}</span>
+                      <span className="text-xs font-semibold">Customer total: {booking.client_fare_preview?.total ? money(Number(booking.client_fare_preview.total) * 100) : "Pending"}</span>
                       <Button variant="dark" onClick={() => void acceptTrip(booking.id)}>Accept trip</Button>
                     </div>
-                    <p className="mt-2 text-xs text-neutral-500">Customer fare estimate only · not guaranteed Captain earnings.</p>
+                    <p className="mt-2 text-xs text-neutral-500">These are estimates until the completed-trip fare is verified.</p>
                   </article>
                 ))}
               </div>
