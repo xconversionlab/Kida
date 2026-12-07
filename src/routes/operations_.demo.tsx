@@ -12,7 +12,7 @@ import {
   XCircle,
 } from "lucide-react";
 
-export const Route = createFileRoute("/operations/demo")({ component: OperationsDemo });
+export const Route = createFileRoute("/operations_/demo")({ component: OperationsDemo });
 
 type Status = "pending_review" | "needs_changes" | "approved" | "rejected";
 type Filter = "needs_review" | "all" | Status;
@@ -46,8 +46,8 @@ const initialApplications: DemoApplication[] = [
     submitted: "Today · 10:42 AM",
     status: "pending_review",
     note: "Awaiting original document verification.",
-    wallet: 320000,
-    required: 200000,
+    wallet: 10000,
+    required: 10000,
     suspended: false,
     documentsChecked: 3,
   },
@@ -62,8 +62,8 @@ const initialApplications: DemoApplication[] = [
     submitted: "Today · 9:18 AM",
     status: "needs_changes",
     note: "Please upload a clearer vehicle insurance copy.",
-    wallet: 150000,
-    required: 200000,
+    wallet: 8000,
+    required: 10000,
     suspended: false,
     documentsChecked: 4,
   },
@@ -78,8 +78,8 @@ const initialApplications: DemoApplication[] = [
     submitted: "Yesterday · 4:35 PM",
     status: "approved",
     note: "Documents verified by operations.",
-    wallet: 450000,
-    required: 200000,
+    wallet: 4000,
+    required: 10000,
     suspended: false,
     documentsChecked: 6,
   },
@@ -95,7 +95,7 @@ const initialApplications: DemoApplication[] = [
     status: "rejected",
     note: "Vehicle category did not meet onboarding requirements.",
     wallet: 0,
-    required: 200000,
+    required: 10000,
     suspended: false,
     documentsChecked: 2,
   },
@@ -232,9 +232,9 @@ function OperationsDemo() {
           <div className="flex items-start gap-3">
             <Wallet className="mt-0.5 size-5 text-amber-800" />
             <div>
-              <p className="text-sm font-black text-amber-950">Captain wallet eligibility gate</p>
+              <p className="text-sm font-black text-amber-950">Captain company-charge ledger gate</p>
               <p className="mt-1 text-sm leading-6 text-amber-900">
-                A Captain can go online only when their wallet is not suspended and the available balance meets the company opening-balance requirement. Approval alone does not unlock dispatch.
+                Company charges accrue at ₹1 per kilometre. An approved Captain stops receiving new orders when outstanding company charges reach ₹100; settlement unlocks orders.
               </p>
             </div>
           </div>
@@ -335,21 +335,22 @@ function OperationsDemo() {
                 <div className="mt-4 rounded-xl border border-neutral-200 p-3">
                   <div className="flex items-center gap-2">
                     <Wallet className="size-4 text-neutral-600" />
-                    <p className="text-sm font-black">Wallet eligibility</p>
+                    <p className="text-sm font-black">Ledger eligibility</p>
                   </div>
                   <div className="mt-3 grid grid-cols-2 gap-3">
-                    <Info label="Wallet balance" value={money(selected.wallet)} />
-                    <Info label="Required balance" value={money(selected.required)} />
+                    <Info label="Outstanding company charges" value={money(selected.wallet)} />
+                    <Info label="Ledger limit" value={money(selected.required)} />
                   </div>
-                  <p className={`mt-3 rounded-lg px-3 py-2 text-xs font-bold ${!selected.suspended && selected.wallet >= selected.required ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900"}`}>
-                    {!selected.suspended && selected.wallet >= selected.required
+                  <p className={`mt-3 rounded-lg px-3 py-2 text-xs font-bold ${!selected.suspended && selected.wallet < selected.required && selected.status === "approved" ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900"}`}>
+                    {!selected.suspended && selected.wallet < selected.required && selected.status === "approved"
                       ? "Eligible to go online (demo rule)"
                       : selected.suspended
                         ? "Not eligible · wallet suspended"
-                        : "Not eligible · opening balance not met"}
+                        : "Not eligible · approval or ledger settlement required"}
                   </p>
                 </div>
 
+                <button type="button" className="mt-3 rounded-xl border px-3 py-2 text-sm font-bold" disabled={!selected.wallet} onClick={()=>{setApplications(current=>current.map(item=>item.id===selected.id?{...item,wallet:0}:item));setToast("Demo settlement recorded — no real money transferred");}}>Simulate ledger settlement</button>
                 <div className="mt-5">
                   <p className="text-sm font-black">Simulate an operations decision</p>
                   <p className="mt-1 text-xs text-neutral-500">These buttons change only this sample preview.</p>

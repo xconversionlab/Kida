@@ -1,3 +1,4 @@
+import { ClientRideDemo } from "@/components/kida/ClientRideDemo";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { EmailPasswordForm } from "@/components/auth/EmailPasswordForm";
@@ -150,6 +151,11 @@ function Button({ children, onClick, disabled = false, variant = "dark", type = 
 }
 
 function CaptainApp() {
+  const [trial,setTrial] = useState(true);
+  return trial ? <ClientRideDemo role="captain" close={()=>setTrial(false)} /> : <CaptainRegularApp />;
+}
+
+function CaptainRegularApp() {
   const { user, isPending } = useCurrentUserState();
   const [portal, setPortal] = useState<Portal | null>(null);
   const [loading, setLoading] = useState(false);

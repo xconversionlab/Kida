@@ -13,9 +13,9 @@ export const VEHICLES: {
   // Client-approved customer rate card. No separate base/minimum fare is added.
   { id: "bike", capacity: 1, base: 0, perKm: 15, arrival: 3, speed: 24, minFare: 0 },
   { id: "auto", capacity: 3, base: 0, perKm: 20, arrival: 5, speed: 20, minFare: 0 },
-  { id: "mini", capacity: 4, base: 0, perKm: 25, arrival: 6, speed: 26, minFare: 0 },
-  // Sedan has no client-approved rate yet; retain its type for existing records but hide it from new bookings.
-  { id: "sedan", capacity: 4, base: 0, perKm: 0, arrival: 8, speed: 28, minFare: 0, availableForBooking: false },
+  { id: "mini", capacity: 4, base: 0, perKm: 22, arrival: 6, speed: 26, minFare: 0 },
+  // Client-approved Sedan category.
+  { id: "sedan", capacity: 4, base: 0, perKm: 25, arrival: 8, speed: 28, minFare: 0 },
   { id: "xl", capacity: 7, base: 0, perKm: 30, arrival: 11, speed: 26, minFare: 0 },
 ];
 
@@ -111,7 +111,8 @@ export function quoteRide(
   // The client supplied per-kilometre rates are shown as the fare. Tax/base/minimum
   // add-ons are not introduced until the client approves them.
   const tax = 0;
-  const total = avail === "unavailable" ? 0 : Math.max(meta.minFare, taxable);
+  const platformFee = Math.round(km);
+  const total = avail === "unavailable" ? 0 : Math.max(meta.minFare, taxable) + platformFee;
   const speed = meta.speed + Math.min(22, km * 0.35);
   const minutes = Math.max(4, Math.round((km / speed) * 60));
   const arrivalMin = meta.arrival + (kind === "village" ? 4 : kind === "town" ? 2 : 0);
@@ -139,11 +140,10 @@ export function inr(n: number) {
 }
 
 
-export const PLATFORM_COMMISSION_PERCENT = 20;
-export const CAPTAIN_SHARE_PERCENT = 80;
+export const PLATFORM_FEE_PER_KM = 1;
 
 /** Fare allocation for a normal trip or a company-funded sixth-ride reward. */
-export function calculateFareAllocation(customerFare: number, companyFundedFreeRide = false) {
+export function calculateFareAllocation(customerFare: number, distanceKm: number, companyFundedFreeRide = false) {
   const grossFare = Math.max(0, Math.round(customerFare));
   if (companyFundedFreeRide) {
     return {
@@ -153,7 +153,7 @@ export function calculateFareAllocation(customerFare: number, companyFundedFreeR
       companySubsidy: grossFare,
     };
   }
-  const companyCommission = Math.round((grossFare * PLATFORM_COMMISSION_PERCENT) / 100);
+  const companyCommission = Math.min(grossFare, Math.max(0, Math.round(distanceKm * PLATFORM_FEE_PER_KM)));
   return {
     customerPays: grossFare,
     captainReceives: grossFare - companyCommission,

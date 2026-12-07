@@ -173,7 +173,7 @@ export function FareScreen() {
   const fare = rewardApplied
     ? { ...standardFare, discount: standardFare.total, total: 0, promoCode: CUSTOMER_FREE_RIDE_CODE }
     : quoteForTrip(vehicle, trip.km, trip.place.kind, promo, trip.route);
-  const allocation = calculateFareAllocation(fare.total, false);
+  const allocation = calculateFareAllocation(fare.total, trip.km, false);
   const blocked = fare.availability === "unavailable";
   const invalidSchedule = when !== "now" && new Date(when).getTime() <= Date.now();
 
@@ -209,6 +209,7 @@ export function FareScreen() {
           </button>
         </div>
         <Row label={copy("distance") + " · " + trip.km + " km × ₹" + (BOOKABLE_VEHICLES.find((item) => item.id === vehicle)?.perKm ?? 0) + "/km"} value={inr(rewardApplied ? standardFare.total : fare.distanceCharge)} />
+        {!rewardApplied ? <Row label="Company charge · ₹1/km" value={inr(allocation.companyCommission)} /> : null}
         {fare.discount > 0 ? <Row label="Reward / discount" value={"−" + inr(fare.discount)} /> : null}
         <div className="flex items-center justify-between border-t border-line pt-3">
           <span className="font-semibold">{copy("total")}</span>
@@ -222,9 +223,9 @@ export function FareScreen() {
         ) : (
           <div className="rounded-2xl border border-line p-3">
             <p className="text-sm font-semibold">Fare allocation · included in your fare</p>
-            <Row label="Captain earnings (80%)" value={inr(allocation.captainReceives)} />
-            <Row label="Kida platform fee (20%)" value={inr(allocation.companyCommission)} />
-            <p className="mt-1 text-xs text-muted">The 20% platform share is included in the listed fare; it is not added as a separate surcharge.</p>
+            <Row label="Captain fare" value={inr(allocation.captainReceives)} />
+            <Row label="Kida platform fee (₹1/km)" value={inr(allocation.companyCommission)} />
+            <p className="mt-1 text-xs text-muted">The Kida fee is ₹1 for each kilometre, added to the vehicle fare.</p>
           </div>
         )}
         {rewardProgress.rewardPending ? (

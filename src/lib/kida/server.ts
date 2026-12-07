@@ -630,7 +630,7 @@ export const requestMyTripChange = createServerFn({ method: "POST" })
     if(booking.is_free_ride || Number(booking.client_fare_preview?.discount ?? 0)>0 || Boolean(booking.client_fare_preview?.promoCode)) {
       throw new Error("This trip has a promotional fare. Kida operations must confirm the revised promotional fare before a route change can be requested.");
     }
-    const perKm:Record<string,number>={bike:15,auto:20,mini:25,xl:30};
+    const perKm:Record<string,number>={bike:15,auto:20,mini:22,sedan:25,xl:30};
     const rate=perKm[booking.vehicle_id];
     if(!rate) throw new Error("A server-approved fare rate is not configured for this vehicle category.");
     const pickup=selectionSchema.parse(booking.pickup);
@@ -649,8 +649,8 @@ export const requestMyTripChange = createServerFn({ method: "POST" })
     }
     const oldRoute=await getVerifiedRouteQuote([pickup,...currentStops,currentDrop]);
     const proposedRoute=await getVerifiedRouteQuote([pickup,...proposedStops,proposedDrop]);
-    const oldFare=Math.round(rate*oldRoute.distanceKm);
-    const newFare=Math.round(rate*proposedRoute.distanceKm);
+    const oldFare=Math.round(rate*oldRoute.distanceKm)+Math.round(oldRoute.distanceKm);
+    const newFare=Math.round(rate*proposedRoute.distanceKm)+Math.round(proposedRoute.distanceKm);
     const created=await sql.query<{id:string;status:string}>(`
       insert into public.kida_trip_change_requests
         (booking_id,customer_user_id,captain_user_id,change_type,requested_selection,

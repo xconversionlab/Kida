@@ -2,10 +2,10 @@ import type { VehicleId } from "@/lib/raah/types";
 
 const vehicleCells: Record<VehicleId, { column: number; row: number; label: string }> = {
   bike: { column: 0, row: 1, label: "Bike taxi" },
-  auto: { column: 1, row: 0, label: "Auto rickshaw" },
-  mini: { column: 3, row: 0, label: "Economy cab" },
-  sedan: { column: 1, row: 1, label: "Premium cab" },
-  xl: { column: 3, row: 1, label: "Travel van" },
+  auto: { column: 0, row: 1, label: "Auto rickshaw" },
+  mini: { column: 0, row: 0, label: "Economy cab" },
+  sedan: { column: 1, row: 0, label: "Premium cab" },
+  xl: { column: 1, row: 1, label: "Travel van" },
 };
 
 export function VehicleArt({ id, className = "h-12 w-20" }: { id: VehicleId; className?: string }) {
@@ -16,9 +16,9 @@ export function VehicleArt({ id, className = "h-12 w-20" }: { id: VehicleId; cla
       aria-label={cell.label}
       className={`inline-block shrink-0 bg-no-repeat ${className}`}
       style={{
-        backgroundImage: "url('/vehicles/kida-vehicle-sprite.jpg')",
-        backgroundSize: "400% 200%",
-        backgroundPosition: `${cell.column * 100 / 3}% ${cell.row * 100}%`,
+        backgroundImage: id === "bike" ? "url('/vehicles/kida-vehicle-sprite.jpg')" : "url('/vehicles/commercial-fleet.jpg')",
+        backgroundSize: id === "bike" ? "400% 200%" : "200% 200%",
+        backgroundPosition: `${id === "bike" ? cell.column * 100 / 3 : cell.column * 100}% ${cell.row * 100}%`,
       }}
     />
   );
