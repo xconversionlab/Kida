@@ -91,6 +91,7 @@ type OperationsApplication = {
   profile_approval_status: string | null;
   is_online: boolean | null;
   wallet_balance_paise: string | null;
+  outstanding_fee_paise: string | null;
   wallet_is_suspended: boolean | null;
   required_opening_balance_paise: string | null;
   can_accept_rides: boolean;
@@ -152,6 +153,7 @@ export const getOperationsDashboard = createServerFn({ method: "GET" })
         ' reviewer."name" as reviewed_by_name,',
         " c.approval_status as profile_approval_status, c.is_online,",
         " w.balance_paise::text as wallet_balance_paise,",
+        " public.kida_captain_platform_outstanding_paise(a.user_id)::text as outstanding_fee_paise,",
         " w.is_suspended as wallet_is_suspended,",
         " s.driver_required_opening_balance_paise::text as required_opening_balance_paise,",
         " public.kida_captain_can_accept_rides(a.user_id) as can_accept_rides",
@@ -329,5 +331,48 @@ export const reviewCaptainApplication = createServerFn({ method: "POST" })
     if (!rows[0]) {
       throw new Error("This application is no longer awaiting review. Refresh the dashboard and check its current status.");
     }
+    return rows[0];
+  });
+
+/**
+ * Record a previously verified, externally received platform-fee settlement.
+ * A Captain cannot mark their own ledger paid. The admin supplies the payment
+ * reference and confirms real-world receipt before invoking this action.
+ */
+export const recordCaptainFeeSettlement = createServerFn({ method: "POST" })
+  .validator((input: unknown) => z.object({
+    captainUserId: z.string().min(1).max(255),
+    externalReference: z.string().trim().min(5).max(160),
+    paymentReceived: z.literal(true),
+  }).strict().parse(input))
+  .middleware([authMiddleware])
+  .handler(async ({ context, data }) => {
+    const sql = await getSql();
+    await requireOperationsAdmin(sql, context.userId);
+    const rows = await sql.query<{ id: string; amount_paise: string; cleared_count: number }>(`
+      with owing as materialized (
+        select booking_id, fee_paise
+          from public.kida_captain_platform_fees
+         where captain_user_id = $1 and settlement_id is null
+         for update
+      ), due as (
+        select coalesce(sum(fee_paise),0)::bigint as amount, count(*)::int as cleared_count from owing
+      ), settled as (
+        insert into public.kida_captain_fee_settlements
+          (captain_user_id, recorded_by, amount_paise, external_payment_reference)
+        select $1,$2,due.amount,$3 from due where due.amount > 0
+        returning id, amount_paise
+      ), cleared as (
+        update public.kida_captain_platform_fees f
+           set settlement_id = s.id
+          from settled s, owing d
+         where f.booking_id = d.booking_id and f.settlement_id is null
+        returning f.booking_id
+      )
+      select s.id::text as id, s.amount_paise::text as amount_paise,
+             (select count(*)::int from cleared) as cleared_count
+        from settled s
+    `, [data.captainUserId, context.userId, data.externalReference]);
+    if (!rows[0]) throw new Error("No outstanding platform fees to settle.");
     return rows[0];
   });

@@ -566,21 +566,31 @@ function CaptainRegularApp() {
         {!portal.canAcceptRides ? (
           <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
             {portal.wallet?.required_balance_paise === null || portal.wallet?.required_balance_paise === undefined
-              ? "Kida operations must configure the approved compulsory opening ledger balance before Captains can accept rides."
-              : "Your Captain wallet does not currently meet the eligibility requirement. Contact Kida operations."}
+              ? "New orders are blocked when outstanding platform fees reach ₹100. Contact Kida Operations if your account is suspended."
+              : "New orders are blocked until your account is eligible and the outstanding company fees are below ₹100."}
           </p>
         ) : null}
         <div className="mt-4 grid grid-cols-2 gap-3">
           <div className="rounded-2xl bg-neutral-50 p-3">
-            <p className="text-xs text-neutral-500">Wallet balance</p>
-            <p className="mt-1 text-xl font-black tabular-nums">{money(portal.wallet?.balance_paise)}</p>
+            <p className="text-xs text-neutral-500">Platform fee due to Kida</p>
+            <p className="mt-1 text-xl font-black tabular-nums">{money(portal.wallet?.outstanding_fee_paise)}</p>
+            <p className="text-xs text-neutral-500">₹100 limit · fee collected from customers</p>
           </div>
           <div className="rounded-2xl bg-neutral-50 p-3">
             <p className="text-xs text-neutral-500">Completed today</p>
             <p className="mt-1 text-xl font-black tabular-nums">{portal.completedToday}</p>
           </div>
         </div>
-        <p className="mt-3 text-xs text-neutral-500">Wallet and trip earnings are read-only previews in this first Captain build. Payments, commission deductions and payouts are not connected.</p>
+        <p className="mt-3 text-xs text-neutral-500">You receive the full contracted per-km vehicle fare. The customer pays Kida's additional ₹1/km fee; when you collect it, the amount appears as due in this ledger. Kida Operations records settlement after verifying payment.</p>
+        <div className="mt-4 rounded-xl border border-neutral-200 p-3">
+          <p className="text-sm font-black">Recent company fee entries</p>
+          {portal.platformFeeEntries.length === 0 ? <p className="mt-2 text-xs text-neutral-500">No completed trip platform fees yet.</p> : portal.platformFeeEntries.map(entry => (
+            <div key={entry.booking_id} className="mt-2 flex justify-between gap-3 border-t border-neutral-100 pt-2 text-xs">
+              <span>{entry.quoted_distance_km} km · {entry.settled_at ? "Settled" : "Due"}<br />{entry.booking_id.slice(0,8)}</span>
+              <b>{money(entry.fee_paise)}</b>
+            </div>
+          ))}
+        </div>
       </Card>
 
       <CaptainControls bookingId={active?.id ?? null} position={captainPosition} />

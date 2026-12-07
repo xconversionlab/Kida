@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { EmailPasswordForm } from "@/components/auth/EmailPasswordForm";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
-import { getOperationsDashboard, reviewCaptainApplication } from "@/lib/kida/operations-server";
+import { getOperationsDashboard, reviewCaptainApplication, recordCaptainFeeSettlement } from "@/lib/kida/operations-server";
 import { CampaignManager } from "@/components/kida/CampaignManager";
 import { SupportDesk } from "@/components/kida/SupportDesk";
 import {
@@ -88,6 +88,8 @@ function OperationsDashboard() {
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [settlementReference, setSettlementReference] = useState("");
+  const [settlingFee, setSettlingFee] = useState(false);
   const [error, setError] = useState("");
   const [accessDenied, setAccessDenied] = useState(false);
   const [notice, setNotice] = useState("");
@@ -251,6 +253,27 @@ function OperationsDashboard() {
     );
   }
 
+  async function recordFeeSettlement() {
+    if (!selected || settlingFee) return;
+    if (!settlementReference.trim() || !window.confirm("Confirm Kida has actually received this payment and its unique external reference has been verified?")) return;
+    setSettlingFee(true);
+    setError("");
+    try {
+      const result = await recordCaptainFeeSettlement({ data: {
+        captainUserId: selected.user_id,
+        externalReference: settlementReference.trim(),
+        paymentReceived: true,
+      } });
+      setNotice("Recorded company fee settlement: " + money(result.amount_paise) + ". No online payment was processed.");
+      setSettlementReference("");
+      await refresh(true);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not record settlement.");
+    } finally {
+      setSettlingFee(false);
+    }
+  }
+
   const summary = dashboard.summary;
   const requiredBalance = dashboard.walletPolicy.requiredOpeningBalancePaise;
 
@@ -302,12 +325,10 @@ function OperationsDashboard() {
             <div>
               <p className="text-sm font-black text-amber-950">Captain wallet eligibility gate</p>
               <p className="mt-1 text-sm leading-6 text-amber-900">
-                {dashboard.walletPolicy.isConfigured
-                  ? "A Captain can go online only when the wallet is not suspended and its balance meets the configured company opening-balance requirement."
-                  : "The compulsory opening balance has not been configured. All Captains remain unable to go online or accept rides, even after approval."}
+                "The Captain receives 100% of the vehicle fare. The customer pays an extra ₹1/km platform fee. Captains cannot accept new orders with ₹100 or more outstanding company fees."
               </p>
             </div>
-            <span className="rounded-xl border border-amber-300 bg-white px-3 py-2 text-sm font-black text-amber-950">Required: {money(requiredBalance)}</span>
+            <span className="rounded-xl border border-amber-300 bg-white px-3 py-2 text-sm font-black text-amber-950">Ledger ceiling: ₹100</span>
           </div>
         </section>
 
@@ -519,12 +540,20 @@ function OperationsDashboard() {
                   </span>
                 </div>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  <Info label="Wallet balance" value={money(selected.wallet_balance_paise)} />
-                  <Info label="Required balance" value={money(selected.required_opening_balance_paise)} />
+                  <Info label="Company platform fees due" value={money(selected.outstanding_fee_paise)} />
+                  <Info label="Ledger ceiling" value="₹100" />
                   <Info label="Wallet state" value={selected.wallet_balance_paise === null ? "Not created" : selected.wallet_is_suspended ? "Suspended" : "Active"} />
                   <Info label="Online state" value={selected.is_online === null ? "Not activated" : selected.is_online ? "Online" : "Offline"} />
                 </div>
-                <p className="mt-3 text-xs leading-5 text-neutral-500">Approval never deposits funds or changes the company-required opening balance. The server and database independently enforce wallet eligibility before Captain availability and trip acceptance.</p>
+                <p className="mt-3 text-xs leading-5 text-neutral-500">Approval does not settle platform fees. The database blocks new requests once ₹100 remains payable. Never record payment without independently confirming receipt.</p>
+                {Number(selected.outstanding_fee_paise ?? 0) > 0 ? (
+                  <div className="mt-3 grid gap-2 rounded-xl border border-neutral-200 p-3">
+                    <label className="text-xs font-semibold">Verified payment reference
+                      <input className="mt-1 h-11 w-full rounded-xl border p-2 text-sm" value={settlementReference} onChange={event => setSettlementReference(event.target.value)} placeholder="UPI/bank transaction reference" />
+                    </label>
+                    <ActionButton variant="approve" disabled={settlingFee || settlementReference.trim().length < 5} onClick={() => void recordFeeSettlement()}>{settlingFee ? "Recording…" : "Record received settlement"}</ActionButton>
+                  </div>
+                ) : null}
               </Panel>
 
               {(selected.status === "pending_review" || selected.status === "needs_changes") ? (
