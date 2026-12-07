@@ -297,10 +297,10 @@ export const useRaah = create<RaahState>()(
       promo: null,
       usedPromos: [],
       when: "now",
-      rides: initialRides,
+      rides: [],
       activeRideId: null,
-      selectedRideId: "seed-1",
-      recents: [seedDrop],
+      selectedRideId: null,
+      recents: [],
       simpleMode: false,
       largeText: false,
       highContrast: false,
@@ -723,7 +723,7 @@ export const useRaah = create<RaahState>()(
       },
     }),
     {
-      name: "raah-prototype-v1",
+      name: "kida-customer-v2",
       skipHydration: true,
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => {

@@ -112,25 +112,6 @@ export function HomeScreen() {
             <PhoneMark />
           </button>
         ) : null}
-        <section className="space-y-3 pt-1">
-          <div className="flex items-center justify-between">
-            <h2 className="font-semibold">More ways to travel</h2>
-            <button type="button" onClick={() => open("services")} className="flex items-center gap-1 text-sm font-semibold text-primary">All services <ArrowRight className="size-4"/></button>
-          </div>
-          <div className="grid grid-cols-4 gap-2">
-            {([
-              ["parcel", "Parcel", Package],
-              ["intercity", "Outstation", Route],
-              ["rental", "Rentals", Clock3],
-              ["airport", "Airport", Plane],
-            ] as const).map(([mode,label,Icon]) => (
-              <button key={mode} type="button" onClick={() => { setServiceMode(mode); open("serviceBooking"); }} className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl border border-line bg-surface p-2 text-center">
-                <span className="grid size-11 place-items-center rounded-2xl bg-primary-soft"><Icon className="size-5"/></span>
-                <span className="text-xs font-semibold">{label}</span>
-              </button>
-            ))}
-          </div>
-        </section>
         <div className="flex gap-2 overflow-x-auto pb-1">
           {quick.map((id) => {
             const fare = place && km ? quoteRide(id, km, place.kind, null) : null;

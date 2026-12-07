@@ -44,16 +44,16 @@ export function ServicesScreen() {
           <ArrowRight className="size-4"/>
         </button>
         {services.map(({id,title,subtitle,Icon})=>(
-          <button key={id} type="button" onClick={() => { setMode(id); open("serviceBooking"); }} className="kida-location-card flex min-h-20 w-full items-center gap-3 rounded-3xl border border-line p-3 text-left">
+          <button key={id} type="button" disabled aria-disabled="true" className="kida-location-card flex min-h-20 w-full items-center gap-3 rounded-3xl border border-line p-3 text-left">
             <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-paper"><Icon className="size-6 text-ink"/></span>
             <span className="min-w-0 flex-1"><span className="block font-semibold">{title}</span><span className="block text-sm text-muted">{subtitle}</span></span>
-            <Pill tone="warn">Preview</Pill>
+            <Pill tone="warn">Coming soon</Pill>
           </button>
         ))}
         <Card>
           <div className="flex items-start gap-3">
             <ShieldCheck className="mt-0.5 size-5 text-primary"/>
-            <div><p className="font-semibold">Service availability</p><p className="mt-1 text-sm text-muted">These service journeys are prepared for product review. A live courier or vehicle will not be dispatched until Kida's backend, driver supply and service permissions are connected.</p></div>
+            <div><p className="font-semibold">Service availability</p><p className="mt-1 text-sm text-muted">Additional services are not accepting requests. Kida will enable them only after dispatch, provider availability and safety checks are operational.</p></div>
           </div>
         </Card>
       </div>
@@ -96,21 +96,6 @@ export function ServiceBookingScreen() {
   const valid = !!pickup && (!needsDrop || !!drop) && validSchedule &&
     (mode !== "parcel" || (recipient.trim().length > 1 && /^[6-9]\d{9}$/.test(recipientPhone))) &&
     (mode !== "pet" || !!pet);
-
-  function submit() {
-    if (!valid || mode === "ride") return;
-    const details: Record<string,string> = {};
-    if(mode==="parcel") Object.assign(details,{recipient,recipientPhone,parcelType,parcelSize,parcelNote});
-    if(mode==="intercity") Object.assign(details,{passengers});
-    if(mode==="rental") Object.assign(details,{hours});
-    if(mode==="airport") Object.assign(details,{flight});
-    if(mode==="pet") Object.assign(details,{pet});
-    if(mode==="transit") Object.assign(details,{transitTickets,transitType});
-    if(mode==="shared") Object.assign(details,{sharedPassengers,splitFare:String(splitFare)});
-    createRequest({service:mode,pickup,drop:needsDrop?drop:null,scheduledFor:scheduledFor||null,details});
-    setToast(`${title} request saved. No service has been dispatched in this preview.`);
-    useRaah.getState().replace("history");
-  }
 
   return (
     <div className="pb-8">
@@ -185,7 +170,7 @@ export function ServiceBookingScreen() {
           <p className="font-semibold">Request preview</p>
           <p className="mt-1 text-sm text-muted">This saves your selected details on this device for the prototype. It does not book a courier, driver, flight transfer or rental vehicle.</p>
         </Card>
-        <Btn className="w-full" disabled={!valid} onClick={submit}>Save {mode==="parcel"?"parcel":mode==="rental"?"rental":mode==="pet"?"pet ride":mode==="transit"?"transit":mode==="shared"?"shared trip":"travel"} request</Btn>
+        <Btn className="w-full" disabled>Service not available yet</Btn>
       </div>
     </div>
   );
