@@ -596,7 +596,7 @@ function CaptainRegularApp() {
         <p className="mt-3 text-xs text-neutral-500">You receive the full contracted per-km vehicle fare. The customer pays Kida's additional ₹1/km fee; when you collect it, the amount appears as due in this ledger. Kida Operations records settlement after verifying payment.</p>
         <div className="mt-4 rounded-xl border border-neutral-200 p-3">
           <p className="text-sm font-black">Recent company fee entries</p>
-          {portal.platformFeeEntries.length === 0 ? <p className="mt-2 text-xs text-neutral-500">No completed trip platform fees yet.</p> : portal.platformFeeEntries.map(entry => (
+          {(portal.platformFeeEntries ?? []).length === 0 ? <p className="mt-2 text-xs text-neutral-500">No completed trip platform fees yet.</p> : (portal.platformFeeEntries ?? []).map(entry => (
             <div key={entry.booking_id} className="mt-2 flex justify-between gap-3 border-t border-neutral-100 pt-2 text-xs">
               <span>{entry.quoted_distance_km} km · {entry.settled_at ? "Settled" : "Due"}<br />{entry.booking_id.slice(0,8)}</span>
               <b>{money(entry.fee_paise)}</b>
