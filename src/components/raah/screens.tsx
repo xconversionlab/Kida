@@ -143,14 +143,12 @@ export function TabBar() {
 }
 
 export function ProtoChrome() {
-  const copy = useCopy();
   const consent = useRaah((s) => s.consent);
   const open = useRaah((s) => s.open);
   const toast = useRaah((s) => s.toast);
   const clear = useRaah((s) => s.clearToast);
   return (
     <>
-      <p className="kida-proto-banner bg-ink px-3 text-center text-xs font-semibold text-surface">{copy("proto")}</p>
       {consent === "link_sent" ? (
         <button type="button" onClick={() => open("consent")} className="w-full bg-accent px-3 py-2 text-left text-sm font-semibold text-accent-ink">
           {copy("linkWaiting")}

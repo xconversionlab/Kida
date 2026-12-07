@@ -1,4 +1,3 @@
-import { ClientRideDemo } from "@/components/kida/ClientRideDemo";
 import { useEffect, useState } from "react";
 import { useRaah } from "@/lib/raah/store";
 import { useKidaCustomerSync } from "@/lib/kida/customer-sync";
@@ -6,7 +5,6 @@ import { CustomerScreens, ProtoChrome, TabBar } from "./screens";
 import { Wordmark } from "./art";
 
 export function RaahApp() {
-  const [trial, setTrial] = useState(true);
   const [ready, setReady] = useState(false);
   useKidaCustomerSync(ready);
   useEffect(() => {
@@ -38,7 +36,7 @@ export function RaahApp() {
     );
   }
 
-  return trial ? <ClientRideDemo role="customer" close={()=>setTrial(false)} /> : <Stage />;
+  return <Stage />;
 }
 
 function Stage() {

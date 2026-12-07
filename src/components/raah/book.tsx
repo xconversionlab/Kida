@@ -360,7 +360,7 @@ export function ConfirmScreen() {
 
   return (
     <div className="pb-8">
-      <Header title={copy("confirmRide")} subtitle={copy("proto")} onBack={back} />
+      <Header title={copy("confirmRide")} subtitle="Review your route and confirm your ride" onBack={back} />
       <div className="space-y-3 px-4">
         <MapView pickup={pickup} drop={drop} stops={trip.stops} routePath={trip.routePath} className="h-44" />
         <RouteAccuracy trip={trip} />

@@ -1,4 +1,3 @@
-import { ClientRideDemo } from "@/components/kida/ClientRideDemo";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { EmailPasswordForm } from "@/components/auth/EmailPasswordForm";
@@ -16,7 +15,7 @@ import { MapView } from "@/components/raah/MapView";
 import { CaptainControls } from "@/components/kida/CaptainControls";
 import type { Selection } from "@/lib/raah/types";
 
-export const Route = createFileRoute("/captain")({ component: CaptainApp });
+export const Route = createFileRoute("/captain")({ component: CaptainRegularApp });
 
 type Portal = Awaited<ReturnType<typeof getMyCaptainPortal>>;
 type VehicleChoice = "bike" | "auto" | "mini" | "sedan" | "xl";
@@ -148,11 +147,6 @@ function Button({ children, onClick, disabled = false, variant = "dark", type = 
       {children}
     </button>
   );
-}
-
-function CaptainApp() {
-  const [trial,setTrial] = useState(true);
-  return trial ? <ClientRideDemo role="captain" close={()=>setTrial(false)} /> : <CaptainRegularApp />;
 }
 
 function CaptainRegularApp() {
