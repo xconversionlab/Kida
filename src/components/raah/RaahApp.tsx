@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
+import { EmailPasswordForm } from "@/components/auth/EmailPasswordForm";
+import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { useRaah } from "@/lib/raah/store";
 import { useKidaCustomerSync } from "@/lib/kida/customer-sync";
 import { CustomerScreens, ProtoChrome, TabBar } from "./screens";
 import { Wordmark } from "./art";
 
 export function RaahApp() {
+  const { user, isPending } = useCurrentUserState();
   const [ready, setReady] = useState(false);
   useKidaCustomerSync(ready);
   useEffect(() => {
@@ -25,7 +28,15 @@ export function RaahApp() {
     };
   }, []);
 
-  if (!ready) {
+  useEffect(() => {
+    if (!ready || !user) return;
+    const state = useRaah.getState();
+    if (!state.authed || state.screen === "phone" || state.screen === "otp") {
+      useRaah.setState({ authed: true, name: state.name || user.displayName || "Rider", screen: "home", stack: [] });
+    }
+  }, [ready, user]);
+
+  if (!ready || isPending) {
     return (
       <main className="grid min-h-dvh place-items-center bg-paper text-ink">
         <div className="text-center">
@@ -36,6 +47,18 @@ export function RaahApp() {
     );
   }
 
+  if (!user) {
+    return (
+      <main className="min-h-dvh bg-paper px-5 py-10 text-ink">
+        <div className="mx-auto max-w-md rounded-3xl border border-line bg-surface p-5">
+          <Wordmark className="text-4xl" />
+          <h1 className="mt-6 text-2xl font-bold">Welcome to Kida</h1>
+          <p className="mt-2 text-sm text-muted">Sign in with a verified Kida account to book and manage rides.</p>
+          <EmailPasswordForm callbackURL="/" />
+        </div>
+      </main>
+    );
+  }
   return <Stage />;
 }
 

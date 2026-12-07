@@ -328,12 +328,8 @@ export const useRaah = create<RaahState>()(
       tab: (screen) => set(screen === "home" ? { screen, stack: [], serviceMode: "ride", stops: [] } : { screen, stack: [] }),
       setLang: (lang) => set({ lang, languageChosen: true }),
       setPhone: (phone) => set({ phone }),
-      verifyOtp: (code) => {
-        if (code !== "482913") return false;
-        const s = get();
-        set({ authed: true, screen: s.name ? "home" : "name", stack: [] });
-        return true;
-      },
+      // Client-side OTP verification is disabled: only the authenticated server session may grant access.
+      verifyOtp: () => false,
       setName: (name) => {
         const clean = name.trim();
         if (get().screen === "name") {
