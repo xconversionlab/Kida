@@ -142,22 +142,38 @@ export function inr(n: number) {
 
 export const PLATFORM_FEE_PER_KM = 1;
 
-/** Fare allocation for a normal trip or a company-funded sixth-ride reward. */
-export function calculateFareAllocation(customerFare: number, distanceKm: number, companyFundedFreeRide = false) {
-  const grossFare = Math.max(0, Math.round(customerFare));
+/**
+ * The Captain receives 100% of the contracted vehicle/km rate.
+ * The ₹1/km platform fee is an EXTRA charge to the customer, never deducted
+ * from Captain earnings. The Captain's ledger records that fee as a payable
+ * to Kida when the Captain collects the customer's money.
+ *
+ * For promotional rides, Kida funds the discount so that the Captain's
+ * contracted vehicle fare is not reduced.
+ */
+export function calculateFareAllocation(
+  customerFare: number,
+  distanceKm: number,
+  companyFundedFreeRide = false,
+  contractedCaptainFare?: number,
+) {
+  const customerTotal = Math.max(0, Math.round(customerFare));
+  const platformFee = Math.max(0, Math.round(distanceKm * PLATFORM_FEE_PER_KM));
+  const captainFare = Math.max(0, Math.round(contractedCaptainFare ?? (companyFundedFreeRide ? customerTotal : Math.max(0, customerTotal - platformFee))));
   if (companyFundedFreeRide) {
     return {
       customerPays: 0,
-      captainReceives: grossFare,
+      captainReceives: captainFare,
       companyCommission: 0,
-      companySubsidy: grossFare,
+      companySubsidy: captainFare,
     };
   }
-  const companyCommission = Math.min(grossFare, Math.max(0, Math.round(distanceKm * PLATFORM_FEE_PER_KM)));
+  const companyCommission = Math.min(platformFee, customerTotal);
+  const customerVehiclePayment = Math.max(0, customerTotal - companyCommission);
   return {
-    customerPays: grossFare,
-    captainReceives: grossFare - companyCommission,
+    customerPays: customerTotal,
+    captainReceives: captainFare,
     companyCommission,
-    companySubsidy: 0,
+    companySubsidy: Math.max(0, captainFare - customerVehiclePayment),
   };
 }

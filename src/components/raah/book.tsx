@@ -173,7 +173,7 @@ export function FareScreen() {
   const fare = rewardApplied
     ? { ...standardFare, discount: standardFare.total, total: 0, promoCode: CUSTOMER_FREE_RIDE_CODE }
     : quoteForTrip(vehicle, trip.km, trip.place.kind, promo, trip.route);
-  const allocation = calculateFareAllocation(fare.total, trip.km, false);
+  const allocation = calculateFareAllocation(fare.total, trip.km, false, standardFare.distanceCharge);
   const blocked = fare.availability === "unavailable";
   const invalidSchedule = when !== "now" && new Date(when).getTime() <= Date.now();
 
@@ -209,7 +209,7 @@ export function FareScreen() {
           </button>
         </div>
         <Row label={copy("distance") + " · " + trip.km + " km × ₹" + (BOOKABLE_VEHICLES.find((item) => item.id === vehicle)?.perKm ?? 0) + "/km"} value={inr(rewardApplied ? standardFare.total : fare.distanceCharge)} />
-        {!rewardApplied ? <Row label="Company charge · ₹1/km" value={inr(allocation.companyCommission)} /> : null}
+        {!rewardApplied ? <Row label="Additional platform fee · ₹1/km" value={inr(allocation.companyCommission)} /> : null}
         {fare.discount > 0 ? <Row label="Reward / discount" value={"−" + inr(fare.discount)} /> : null}
         <div className="flex items-center justify-between border-t border-line pt-3">
           <span className="font-semibold">{copy("total")}</span>
@@ -223,9 +223,10 @@ export function FareScreen() {
         ) : (
           <div className="rounded-2xl border border-line p-3">
             <p className="text-sm font-semibold">Fare allocation · included in your fare</p>
-            <Row label="Captain fare" value={inr(allocation.captainReceives)} />
-            <Row label="Kida platform fee (₹1/km)" value={inr(allocation.companyCommission)} />
-            <p className="mt-1 text-xs text-muted">The Kida fee is ₹1 for each kilometre, added to the vehicle fare.</p>
+            <Row label="Captain earns (100% vehicle fare)" value={inr(allocation.captainReceives)} />
+            <Row label="Kida platform fee (extra ₹1/km)" value={inr(allocation.companyCommission)} />
+            {allocation.companySubsidy > 0 ? <Row label="Kida-funded promotional discount" value={inr(allocation.companySubsidy)} /> : null}
+            <p className="mt-1 text-xs text-muted">The customer pays this ₹1/km fee on top of the Captain fare. The Captain receives 100% of the vehicle rate. Fees collected by the Captain are recorded as payable to Kida in the Captain ledger.</p>
           </div>
         )}
         {rewardProgress.rewardPending ? (

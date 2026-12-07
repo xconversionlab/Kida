@@ -76,6 +76,23 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: emailAndPasswordEnabled,
     requireEmailVerification: false,
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: async ({ user, url }) => {
+      const apiKey = env("RESEND_API_KEY");
+      const sender = env("KIDA_RESET_EMAIL_FROM");
+      if (!apiKey || !sender) throw new Error("Password recovery email is not configured.");
+      const response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          from: sender,
+          to: [user.email],
+          subject: "Reset your Kida password",
+          text: `A password reset was requested for your Kida account. Open this secure link to set a new password: ${url}\n\nIf you did not request this, you can ignore this email.`,
+        }),
+      });
+      if (!response.ok) throw new Error("Password recovery delivery failed.");
+    },
   },
   session: {
     cookieCache: { enabled: true, maxAge: 300 },

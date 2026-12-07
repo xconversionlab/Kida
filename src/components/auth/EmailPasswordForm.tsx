@@ -8,7 +8,8 @@ type EmailPasswordFormProps = {
 export function EmailPasswordForm({
   callbackURL = "/",
 }: EmailPasswordFormProps) {
-  const [mode, setMode] = useState<"sign-in" | "sign-up">("sign-in");
+  const [mode, setMode] = useState<"sign-in" | "sign-up" | "forgot">("sign-in");
+  const [notice, setNotice] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -19,8 +20,15 @@ export function EmailPasswordForm({
     event.preventDefault();
     setBusy(true);
     setError("");
+    setNotice("");
 
     try {
+      if (mode === "forgot") {
+        const result = await authClient.requestPasswordReset({ email: email.trim(), redirectTo: `${window.location.origin}/reset-password` });
+        if (result.error) throw new Error(result.error.message || "Unable to request password reset.");
+        setNotice("If this email belongs to a Kida account, a recovery link has been sent. Check your inbox and spam folder.");
+        return;
+      }
       const result =
         mode === "sign-in"
           ? await authClient.signIn.email({ email, password, callbackURL })
@@ -50,6 +58,7 @@ export function EmailPasswordForm({
   return (
     <div className="mt-5">
       <form onSubmit={submit} className="grid gap-3">
+        {mode === "forgot" ? <p className="text-sm text-neutral-600">Enter your account email and we’ll send a secure password reset link.</p> : null}
         {mode === "sign-up" ? (
           <label className="grid gap-1.5 text-sm font-semibold text-neutral-700">
             Full name
@@ -77,7 +86,7 @@ export function EmailPasswordForm({
           />
         </label>
 
-        <label className="grid gap-1.5 text-sm font-semibold text-neutral-700">
+        {mode !== "forgot" ? <label className="grid gap-1.5 text-sm font-semibold text-neutral-700">
           Password
           <input
             autoComplete={mode === "sign-in" ? "current-password" : "new-password"}
@@ -89,8 +98,9 @@ export function EmailPasswordForm({
             className="h-12 rounded-xl border border-neutral-200 bg-white px-3 text-base font-normal text-neutral-950 outline-none focus:border-neutral-500 focus:ring-2 focus:ring-yellow-300"
             placeholder="At least 8 characters"
           />
-        </label>
+        </label> : null}
 
+        {notice ? <p role="status" className="rounded-xl bg-green-50 p-3 text-sm text-green-800">{notice}</p> : null}
         {error ? (
           <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">
             {error}
@@ -106,23 +116,26 @@ export function EmailPasswordForm({
             ? "Please wait…"
             : mode === "sign-in"
               ? "Sign in"
-              : "Create Kida account"}
+              : mode === "forgot" ? "Send reset link" : "Create Kida account"}
         </button>
       </form>
 
-      <p className="mt-4 text-center text-sm text-neutral-600">
+      {mode === "sign-in" ? <p className="mt-3 text-center"><button type="button" onClick={() => { setMode("forgot"); setError(""); setNotice(""); }} className="text-sm font-semibold underline">Forgot password?</button></p> : null}
+      {mode === "forgot" ? <p className="mt-3 text-center"><button type="button" onClick={() => { setMode("sign-in"); setError(""); setNotice(""); }} className="text-sm font-semibold underline">Back to sign in</button></p> : null}
+      {mode !== "forgot" ? <p className="mt-4 text-center text-sm text-neutral-600">
         {mode === "sign-in" ? "New to Kida?" : "Already have an account?"}{" "}
         <button
           type="button"
           onClick={() => {
             setMode(mode === "sign-in" ? "sign-up" : "sign-in");
             setError("");
+            setNotice("");
           }}
           className="font-semibold text-neutral-950 underline underline-offset-4"
         >
           {mode === "sign-in" ? "Create an account" : "Sign in instead"}
         </button>
-      </p>
+      </p> : null}
       <p className="mt-3 text-xs leading-5 text-neutral-500">
         Use the same Kida account in the customer and Captain apps.
       </p>
