@@ -13,7 +13,6 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as CaptainRouteImport } from './routes/captain'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as OperationsRouteImport } from './routes/operations'
-import { Route as OperationsDemoRouteImport } from './routes/operations_.demo'
 import { Route as ShareTokenRouteImport } from './routes/share.$token'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
@@ -37,11 +36,6 @@ const OperationsRoute = OperationsRouteImport.update({
   path: '/operations',
   getParentRoute: () => rootRouteImport,
 } as any)
-const OperationsDemoRoute = OperationsDemoRouteImport.update({
-  id: '/operations_/demo',
-  path: '/operations/demo',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ShareTokenRoute = ShareTokenRouteImport.update({
   id: '/share/$token',
   path: '/share/$token',
@@ -58,7 +52,6 @@ export interface FileRoutesByFullPath {
   '/captain': typeof CaptainRoute
   '/login': typeof LoginRoute
   '/operations': typeof OperationsRoute
-  '/operations/demo': typeof OperationsDemoRoute
   '/share/$token': typeof ShareTokenRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
@@ -67,7 +60,6 @@ export interface FileRoutesByTo {
   '/captain': typeof CaptainRoute
   '/login': typeof LoginRoute
   '/operations': typeof OperationsRoute
-  '/operations/demo': typeof OperationsDemoRoute
   '/share/$token': typeof ShareTokenRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
@@ -77,7 +69,6 @@ export interface FileRoutesById {
   '/captain': typeof CaptainRoute
   '/login': typeof LoginRoute
   '/operations': typeof OperationsRoute
-  '/operations_/demo': typeof OperationsDemoRoute
   '/share/$token': typeof ShareTokenRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
@@ -88,7 +79,6 @@ export interface FileRouteTypes {
     | '/captain'
     | '/login'
     | '/operations'
-    | '/operations/demo'
     | '/share/$token'
     | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
@@ -97,7 +87,6 @@ export interface FileRouteTypes {
     | '/captain'
     | '/login'
     | '/operations'
-    | '/operations/demo'
     | '/share/$token'
     | '/api/auth/$'
   id:
@@ -106,7 +95,6 @@ export interface FileRouteTypes {
     | '/captain'
     | '/login'
     | '/operations'
-    | '/operations_/demo'
     | '/share/$token'
     | '/api/auth/$'
   fileRoutesById: FileRoutesById
@@ -116,7 +104,6 @@ export interface RootRouteChildren {
   CaptainRoute: typeof CaptainRoute
   LoginRoute: typeof LoginRoute
   OperationsRoute: typeof OperationsRoute
-  OperationsDemoRoute: typeof OperationsDemoRoute
   ShareTokenRoute: typeof ShareTokenRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
@@ -151,13 +138,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OperationsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/operations_/demo': {
-      id: '/operations_/demo'
-      path: '/operations/demo'
-      fullPath: '/operations/demo'
-      preLoaderRoute: typeof OperationsDemoRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/share/$token': {
       id: '/share/$token'
       path: '/share/$token'
@@ -180,7 +160,6 @@ const rootRouteChildren: RootRouteChildren = {
   CaptainRoute: CaptainRoute,
   LoginRoute: LoginRoute,
   OperationsRoute: OperationsRoute,
-  OperationsDemoRoute: OperationsDemoRoute,
   ShareTokenRoute: ShareTokenRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
