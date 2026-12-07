@@ -718,7 +718,13 @@ export const advanceCaptainBooking = createServerFn({ method: "POST" })
            join public.kida_bookings b on b.id = x.id
           where x.to_status = 'completed'
             and b.is_free_ride = false
-            and coalesce(b.client_fare_preview->>'km','') ~ '^[0-9]+(\\.[0-9]+)?`,
+            and jsonb_typeof(b.client_fare_preview->'km') = 'number'
+            and (b.client_fare_preview->>'km')::numeric between 0.01 and 2000
+         on conflict (booking_id) do nothing
+         returning booking_id
+       )
+       select id::text as id, from_status, to_status, updated_at::text as updated_at
+         from changed`,
       [data.bookingId, context.userId, data.toStatus, data.reason ?? null],
     );
     if (!rows[0]) throw new Error("The trip status changed or this booking is not assigned to your Captain account.");
