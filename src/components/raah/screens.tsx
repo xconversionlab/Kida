@@ -143,6 +143,7 @@ export function TabBar() {
 }
 
 export function ProtoChrome() {
+  const copy = useCopy();
   const consent = useRaah((s) => s.consent);
   const open = useRaah((s) => s.open);
   const toast = useRaah((s) => s.toast);
