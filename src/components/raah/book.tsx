@@ -184,7 +184,6 @@ export function FareScreen() {
         </div>
         <Row label={copy("distance") + " · " + trip.km + " km × ₹" + (BOOKABLE_VEHICLES.find((item) => item.id === vehicle)?.perKm ?? 0) + "/km"} value={inr(fare.distanceCharge)} />
         <Row label="Customer platform fee · ₹1/km extra" value={inr(allocation.companyCommission)} />
-        {fare.discount > 0 ? <Row label="Reward / discount" value={"−" + inr(fare.discount)} /> : null}
         <div className="flex items-center justify-between border-t border-line pt-3">
           <span className="font-semibold">{copy("total")}</span>
           <span className="font-display text-3xl tabular">{blocked ? "—" : inr(fare.total)}</span>
@@ -329,7 +328,7 @@ export function ConfirmScreen() {
             <EmailPasswordForm callbackURL="/" />
           </div>
         ) : (
-          <Btn className="w-full" disabled={saving || trip.routeState === "loading" || rewardRouteNeedsVerification} onClick={() => void saveBooking()}>
+          <Btn className="w-full" disabled={saving || trip.routeState === "loading"} onClick={() => void saveBooking()}>
             {saving ? "Saving booking…" : when === "now" ? copy("confirmRide") : copy("scheduleTitle")}
           </Btn>
         )}

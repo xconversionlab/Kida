@@ -340,7 +340,7 @@ export function MembershipScreen() {
         <Card>
           <Pill tone="ok">Current access · Free</Pill>
           <h2 className="mt-3 font-display text-3xl">Kida Power Pass</h2>
-          <p className="mt-2 text-sm text-muted">A future membership for frequent riders, planned to include ride benefits and member offers.</p>
+          <p className="mt-2 text-sm text-muted">A future membership for frequent riders. No membership or promotional discount is available.</p>
         </Card>
         {[
           ["Daily Commuter","Benefits for frequent local rides","Coming soon"],
@@ -373,7 +373,7 @@ export function SettingsScreen() {
     [copy("large"), "Easier reading on a small phone.", large, "largeText"],
     [copy("contrast"), "Stronger text and borders.", contrast, "highContrast"],
     [copy("voice"), copy("voiceHint"), voice, "voiceOn"],
-    ["Offers by message", "Prototype preference only. No messages are sent.", marketing, "marketing"],
+    ["Fare updates by message", "Optional preference. No messages are sent.", marketing, "marketing"],
   ] as const;
   return (
     <div className="pb-8">
@@ -885,7 +885,7 @@ export function NotesScreen() {
       <div className="space-y-3 px-4 text-sm leading-relaxed">
         <Card>
           <p className="font-semibold">You can click through</p>
-          <p className="mt-1 text-muted">Language, login, a booking from a city or a village, a simulated ride, SOS, offers, support, and the company placeholders. On a wide screen the call desk sits beside the phone.</p>
+          <p className="mt-1 text-muted">Language, login, a booking from a city or a village, a booking, SOS, support, and the company placeholders. On a wide screen the call desk sits beside the phone.</p>
         </Card>
         <Card>
           <p className="font-semibold">Simulated, not live</p>

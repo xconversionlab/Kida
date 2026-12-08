@@ -27,34 +27,7 @@ const farePreviewSchema = z.object({
   currency: z.literal("INR").default("INR"),
 }).strict();
 
-async function getVerifiedRoadDistanceKm(points: Array<{ lat: number; lng: number }>): Promise<number> {
-  if (points.length < 2) throw new Error("A pickup and destination are required to verify this reward.");
-
-  const configuredBaseUrl = process.env.KIDA_OSRM_BASE_URL;
-  if (!configuredBaseUrl) {
-    throw new Error("KIDA_OSRM_BASE_URL is not configured for this environment.");
-  }
-  const baseUrl = configuredBaseUrl.endsWith("/") ? configuredBaseUrl.slice(0, -1) : configuredBaseUrl;
-  const coordinates = points.map((point) => `${point.lng},${point.lat}`).join(";");
-  const url = `${baseUrl}/route/v1/driving/${coordinates}?overview=false&steps=false`;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10000);
-
-  try {
-    const response = await fetch(url, {
-      headers: { Accept: "application/json" },
-      signal: controller.signal,
-    });
-    if (!response.ok) throw new Error("Routing service unavailable.");
-    const route = parseOsrmRouteResponse(await response.json());
-    return route.distanceKm;
-  } catch {
-    throw new Error("Kida could not verify the road distance for your free ride. Please retry when routing is available.");
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
+// Customer discounts and automatic free rides are disabled. Reject legacy reward requests at validation.
 const createBookingSchema = z.object({
   clientRequestId: z.string().uuid(),
   serviceMode: z.enum(["ride", "parcel", "intercity", "rental", "airport", "pet", "transit", "shared"]).default("ride"),
