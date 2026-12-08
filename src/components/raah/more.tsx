@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { authEnabled, GROK_PROVIDERS, signIn, signOut } from "@/lib/auth/client";
+import { signOut } from "@/lib/auth/client";
+import { AccountSecurityPanel } from "@/components/auth/AccountSecurityPanel";
+import { EmailPasswordForm } from "@/components/auth/EmailPasswordForm";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { createMySafetyIncident, createMySupportTicket, getMyProfile, saveMyProfile } from "@/lib/kida/server";
 import { Award, Bell, BriefcaseBusiness, ChevronRight, Coins, CreditCard, Crown, Gift, History, HelpCircle, Package, Settings, ShieldCheck, ShieldAlert } from "lucide-react";
@@ -7,7 +9,6 @@ import { company } from "@/lib/raah/company";
 import { LEGAL } from "@/lib/raah/legal";
 import { payLabel } from "@/lib/raah/labels";
 import { PAY_METHODS } from "@/lib/raah/pricing";
-import { getCustomerRewardProgress } from "@/lib/raah/rewards";
 import { useRaah, type PlaceTarget } from "@/lib/raah/store";
 import type { PayMethod } from "@/lib/raah/types";
 import { MapView } from "./MapView";
@@ -26,7 +27,7 @@ export function AccountScreen() {
   const items: { label: string; screen: "profile" | "payments" | "offers" | "support" | "company" | "settings" | "notes" | "operator" | "call" }[] = [
     { label: copy("profile"), screen: "profile" },
     { label: copy("payments"), screen: "payments" },
-    { label: copy("offers"), screen: "offers" },
+    { label: "Customer platform fee", screen: "offers" },
     { label: copy("supportTitle"), screen: "support" },
     { label: copy("about"), screen: "company" },
     { label: copy("settings"), screen: "settings" },
@@ -35,7 +36,7 @@ export function AccountScreen() {
     if (signingOut) return;
     setSigningOut(true);
     try {
-      if (authEnabled && user && !user.isDevFallback) await signOut();
+      if (user) await signOut();
       logout();
     } catch {
       setToast("Could not sign out of your Kida account. Please retry.");
@@ -54,7 +55,7 @@ export function AccountScreen() {
             <span className="block text-lg font-semibold">{name}</span>
             <span className="text-sm text-muted">+91 {prettyPhone(phone)}</span>
             <span className="mt-1 block text-xs font-semibold text-primary">
-              {authEnabled && user && !user.isDevFallback
+              {user
                 ? "Kida account · signed in · phone not verified"
                 : "Preview account · not phone-verified"}
             </span>
@@ -68,6 +69,10 @@ export function AccountScreen() {
             </button>
           ))}
         </div>
+        <a href="/captain" className="mt-3 flex min-h-12 items-center justify-between rounded-2xl border border-primary/30 bg-primary-soft px-3 text-sm font-semibold text-ink">
+          Become a Kida Captain
+          <ChevronRight className="size-4" />
+        </a>
         <Btn variant="line" className="mt-4 w-full" disabled={signingOut} onClick={() => void handleLogout()}>
           {signingOut ? "Signing out…" : copy("logout")}
         </Btn>
@@ -162,10 +167,7 @@ export function ProfileScreen() {
     { label: "Payment", hint: "Payment methods", icon: CreditCard, action: () => open("payments") },
     { label: "My Rides", hint: "Your booking history", icon: History, action: () => open("history") },
     { label: "Safety", hint: "Safety tools and emergency contacts", icon: ShieldCheck, action: () => open("safe") },
-    { label: "Refer and Earn", hint: "Get ₹50", icon: Gift, action: () => open("offers") },
-    { label: "My Rewards", hint: "Offers and rewards", icon: Award, action: () => open("offers") },
     { label: "Power Pass", hint: "Ride pass · coming soon", icon: Crown, action: () => open("membership") },
-    { label: "Kida Coins", hint: "Rewards balance · coming soon", icon: Coins, action: () => open("rewards") },
     { label: "Notifications", hint: "Booking updates", icon: Bell, action: () => open("notifications") },
     { label: "Claims", hint: "Raise a booking or payment issue", icon: ShieldAlert, action: () => open("ticket") },
     { label: "Settings", hint: "App preferences", icon: Settings, action: () => open("settings") },
@@ -181,7 +183,7 @@ export function ProfileScreen() {
             <p className="truncate font-semibold">{name}</p>
             <p className="text-sm text-muted tabular">+91 {prettyPhone(phone)}</p>
             <p className="mt-1 text-xs font-semibold text-primary">
-              {authEnabled && user && !user.isDevFallback
+              {user
                 ? "Kida account · signed in · phone not verified"
                 : "Preview account · not phone-verified"}
             </p>
@@ -229,20 +231,16 @@ export function ProfileScreen() {
           <ChevronRight className="size-4 text-muted" />
         </button>
 
-        {authEnabled && !user ? (
+        {!user ? (
           <div className="space-y-2 rounded-2xl bg-primary-soft p-3">
             <p className="text-sm font-semibold">Sign in to save your Kida profile</p>
-            {GROK_PROVIDERS.map((provider) => (
-              <button key={provider.providerId} type="button" onClick={() => void signIn(provider.providerId, { callbackURL: "/" })} className="min-h-10 w-full rounded-xl border border-line bg-surface text-sm font-semibold">
-                Continue with {provider.label}
-              </button>
-            ))}
+            <EmailPasswordForm callbackURL="/" />
           </div>
         ) : null}
         <div className="rounded-2xl border border-line p-3">
           <p className="mb-2 text-sm font-semibold">Edit profile</p>
           <input className={inputClass} value={draft} onChange={(event) => setDraft(event.target.value)} aria-label={copy("namePh")} />
-          <Btn variant="soft" className="mt-2" disabled={savingProfile || draft.trim().length < 2 || (authEnabled && !user)} onClick={() => void saveCustomerProfile()}>
+          <Btn variant="soft" className="mt-2" disabled={savingProfile || draft.trim().length < 2 || (!user)} onClick={() => void saveCustomerProfile()}>
             {savingProfile ? "Saving…" : copy("save")}
           </Btn>
           {profileNotice ? <p className="mt-2 text-xs text-muted">{profileNotice}</p> : null}
@@ -315,7 +313,7 @@ export function NotificationsScreen() {
   const rows = [
     ["rides","Ride updates","Booking status, pickup and trip changes"],
     ["safety","Safety alerts","Important safety and account notices"],
-    ["offers","Offers and rewards","Coupons and referral announcements"],
+    ["offers","Customer fare updates","Fare information"],
     ["product","Product updates","New services and Kida announcements"],
   ] as const;
   return (
@@ -343,7 +341,7 @@ export function MembershipScreen() {
         <Card>
           <Pill tone="ok">Current access · Free</Pill>
           <h2 className="mt-3 font-display text-3xl">Kida Power Pass</h2>
-          <p className="mt-2 text-sm text-muted">A future membership for frequent riders, planned to include ride benefits and member offers.</p>
+          <p className="mt-2 text-sm text-muted">A future membership for frequent riders. No membership or promotional discount is available.</p>
         </Card>
         {[
           ["Daily Commuter","Benefits for frequent local rides","Coming soon"],
@@ -358,43 +356,7 @@ export function MembershipScreen() {
   );
 }
 
-export function RewardsScreen() {
-  const back = useRaah((s) => s.back);
-  const rides = useRaah((s) => s.rides);
-  const [message,setMessage] = useState("");
-  const progress = getCustomerRewardProgress(rides);
-  async function invite() {
-    const inviteText = "Join me on Kida, the ride booking app. Referral rewards will be announced when the programme launches.";
-    try {
-      if(navigator.share) await navigator.share({title:"Kida invitation",text:inviteText});
-      else if(navigator.clipboard?.writeText) { await navigator.clipboard.writeText(inviteText); setMessage("Invitation text copied."); }
-      else setMessage("Sharing is not supported on this device.");
-    } catch { setMessage("Sharing cancelled or unavailable."); }
-  }
-  return (
-    <div className="pb-8">
-      <Header title="Rewards & referrals" subtitle="Your Kida rewards" onBack={back}/>
-      <div className="space-y-3 px-4">
-        <Card>
-          <p className="text-xs font-semibold text-muted">SIXTH-RIDE FREE OFFER</p>
-          <p className="mt-2 font-display text-3xl">5 paid rides · 1 free cab ride</p>
-          <p className="mt-2 text-sm text-muted">{progress.paidRidesTowardReward} of 5 completed paid account rides toward your next reward.</p>
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-paper">
-            <div className="h-full rounded-full bg-primary" style={{ width: String(Math.min(100, progress.paidRidesTowardReward * 20)) + "%" }} />
-          </div>
-          <p className="mt-3 text-sm font-semibold">
-            {progress.rewardPending ? "Your free ride reward is reserved against a current booking."
-              : progress.rewardAvailable ? "Your free cab ride is available."
-              : String(Math.max(0, 5 - progress.paidRidesTowardReward)) + " more completed paid ride(s) to unlock it."}
-          </p>
-          <p className="mt-2 text-xs text-muted">The reward applies to Mini and 7-seater cab trips strictly below 7 km. A ride of 7 km or more is paid at the normal fare. Kida pays the Captain for a free reward trip.</p>
-        </Card>
-        <Card><p className="text-xs font-semibold text-muted">AVAILABLE KIDA COINS</p><p className="mt-2 font-display text-5xl">0</p><p className="mt-1 text-sm text-muted">Kida Coins are not part of this client-approved sixth-ride offer.</p></Card>
-        <Card><p className="font-semibold">Refer a friend</p><p className="mt-1 text-sm text-muted">Invite friends to Kida. Referral codes and cash/ride credits will activate after account and rewards services are connected.</p><Btn className="mt-3 w-full" onClick={()=>void invite()}>Invite a friend</Btn>{message?<p className="mt-2 text-sm text-muted">{message}</p>:null}</Card>
-      </div>
-    </div>
-  );
-}
+export function RewardsScreen() { return <OffersScreen />; }
 
 export function SettingsScreen() {
   const copy = useCopy();
@@ -412,7 +374,7 @@ export function SettingsScreen() {
     [copy("large"), "Easier reading on a small phone.", large, "largeText"],
     [copy("contrast"), "Stronger text and borders.", contrast, "highContrast"],
     [copy("voice"), copy("voiceHint"), voice, "voiceOn"],
-    ["Offers by message", "Prototype preference only. No messages are sent.", marketing, "marketing"],
+    ["Fare updates by message", "Optional preference. No messages are sent.", marketing, "marketing"],
   ] as const;
   return (
     <div className="pb-8">
@@ -438,6 +400,7 @@ export function SettingsScreen() {
         <Btn variant="line" className="w-full" onClick={() => open("language")}>
           {copy("language")}
         </Btn>
+        <AccountSecurityPanel />
         <Card>
           <p className="font-semibold">{copy("deleteAccount")}</p>
           <p className="mt-1 text-sm text-muted">{copy("deleteHint")}</p>
@@ -639,86 +602,17 @@ export function ConsentScreen() {
   );
 }
 
-const OFFERS = [
-  { code: "KIDA50", title: "First ride", detail: "₹50 off once on a prototype booking." },
-  { code: "FEST25", title: "Festival week", detail: "Sample festive offer. 10% off, capped at ₹40." },
-  { code: "VILLAGE20", title: "Town and village", detail: "₹20 off bike or auto outside the big cities." },
-  { code: "CITY15", title: "City roads", detail: "₹15 off in metros and cities." },
-  { code: "REFER75", title: "Referral sample", detail: "₹75 off once. A live referral would credit both people after the trip." },
-];
-
-function SixthRideOfferCard() {
-  const rides = useRaah((s) => s.rides);
-  const progress = getCustomerRewardProgress(rides);
-  return (
-    <Card>
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold text-primary">KIDA CUSTOMER OFFER</p>
-          <p className="mt-1 font-display text-2xl">Every 6th eligible cab ride is free</p>
-        </div>
-        <Pill tone="ok">5 + 1</Pill>
-      </div>
-      <p className="mt-2 text-sm text-muted">{progress.paidRidesTowardReward}/5 completed paid account rides toward your next free ride.</p>
-      <div className="mt-2 h-2 overflow-hidden rounded-full bg-paper">
-        <div className="h-full rounded-full bg-primary" style={{ width: String(Math.min(100, progress.paidRidesTowardReward * 20)) + "%" }} />
-      </div>
-      <p className="mt-2 text-sm font-semibold">
-        {progress.rewardPending ? "Your free ride reward is reserved."
-          : progress.rewardAvailable ? "Your reward is ready for an eligible cab trip."
-          : String(Math.max(0, 5 - progress.paidRidesTowardReward)) + " more completed paid ride(s) to unlock the reward."}
-      </p>
-      <p className="mt-2 text-xs text-muted">Terms: five completed paid rides first; then one free Mini or 7-seater cab ride strictly below 7 km. A 7 km or longer ride is paid at the normal fare. Kida funds the Captain's payout for the free ride.</p>
-    </Card>
-  );
-}
-
 export function OffersScreen() {
-  const copy = useCopy();
   const back = useRaah((s) => s.back);
-  const stack = useRaah((s) => s.stack);
-  const setPromoInput = useRaah((s) => s.setPromoInput);
-  const setToast = useRaah((s) => s.setToast);
-  const [sponsor, setSponsor] = useState(true);
-  return (
-    <div className="pb-6">
-      <Header title={copy("offersTitle")} subtitle={copy("offersSub")} onBack={stack.length ? back : undefined} />
-      <div className="space-y-3 px-4">
-        <SixthRideOfferCard />
-        {sponsor ? (
-          <div className="rounded-3xl bg-paper-deep p-4">
-            <p className="text-xs font-semibold text-muted">Sample sponsor · not a live advertisement</p>
-            <p className="mt-1 font-semibold">Monsoon check on two-wheelers</p>
-            <p className="text-sm text-muted">A configured banner can sit here. It does not cover the booking buttons.</p>
-            <button type="button" className="mt-2 text-sm font-semibold" onClick={() => setSponsor(false)}>
-              {copy("close")}
-            </button>
-          </div>
-        ) : null}
-        {OFFERS.map((offer) => (
-          <Card key={offer.code}>
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="font-semibold">{offer.title}</p>
-                <p className="text-sm text-muted">{offer.detail}</p>
-              </div>
-              <Pill>{offer.code}</Pill>
-            </div>
-            <Btn
-              variant="soft"
-              className="mt-3"
-              onClick={() => {
-                setPromoInput(offer.code);
-                setToast(`${offer.code} ${copy("applied")}. Add it on the fare screen.`);
-              }}
-            >
-              {copy("apply")}
-            </Btn>
-          </Card>
-        ))}
-      </div>
-    </div>
-  );
+  return <div className="pb-6"><Header title="Customer platform fee" onBack={back}/>
+    <div className="space-y-3 px-4">
+      <Card><p className="font-display text-3xl">₹1 per kilometre</p>
+      <p className="mt-2 text-sm text-muted">Kida's customer-paid platform fee is added to the vehicle fare. The Captain receives 100% of the contracted per-kilometre vehicle rate.</p></Card>
+      <Card><p className="font-semibold">10 km example · Auto</p>
+      <p className="mt-2 text-sm">Vehicle rate: ₹20/km × 10 km = ₹200</p>
+      <p className="text-sm">Additional platform fee: ₹1/km × 10 km = ₹10</p>
+      <p className="mt-2 font-semibold">Customer total: ₹210</p></Card>
+    </div></div>;
 }
 
 const FAQS = [
@@ -846,14 +740,10 @@ export function TicketScreen() {
           {saving ? "Saving request…" : "Send support request"}
         </Btn>
         {notice ? <p role="alert" className="text-sm text-muted">{notice}</p> : null}
-        {authEnabled && !user && !isPending ? (
+        {!user && !isPending ? (
           <div className="space-y-2 rounded-2xl bg-paper p-3">
             <p className="text-sm font-semibold">Sign in to submit a support request</p>
-            {GROK_PROVIDERS.map((provider) => (
-              <button key={provider.providerId} type="button" onClick={() => void signIn(provider.providerId, { callbackURL: "/" })} className="min-h-10 w-full rounded-xl border border-line bg-surface text-sm font-semibold">
-                Continue with {provider.label}
-              </button>
-            ))}
+            <EmailPasswordForm callbackURL="/" />
           </div>
         ) : null}
       </div>
@@ -997,7 +887,7 @@ export function NotesScreen() {
       <div className="space-y-3 px-4 text-sm leading-relaxed">
         <Card>
           <p className="font-semibold">You can click through</p>
-          <p className="mt-1 text-muted">Language, login, a booking from a city or a village, a simulated ride, SOS, offers, support, and the company placeholders. On a wide screen the call desk sits beside the phone.</p>
+          <p className="mt-1 text-muted">Language, login, a booking from a city or a village, a booking, SOS, support, and the company placeholders. On a wide screen the call desk sits beside the phone.</p>
         </Card>
         <Card>
           <p className="font-semibold">Simulated, not live</p>

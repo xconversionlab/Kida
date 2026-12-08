@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { createMyBooking } from "@/lib/kida/server";
-import { GROK_PROVIDERS, authEnabled, signIn } from "@/lib/auth/client";
+import { EmailPasswordForm } from "@/components/auth/EmailPasswordForm";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { getPlace } from "@/lib/raah/places";
 import { getOsmDrivingRoute, type DrivingRoutePreview } from "@/lib/raah/osmMaps";
-import { payLabel, promoReason, vehicleLabel } from "@/lib/raah/labels";
-import { BOOKABLE_VEHICLES, calculateFareAllocation, inr, kmBetween, quoteRide, resolvePromo, type PromoResult } from "@/lib/raah/pricing";
-import { CUSTOMER_FREE_RIDE_CODE, getCustomerRewardProgress, isEligibleCustomerFreeRide } from "@/lib/raah/rewards";
+import { payLabel, vehicleLabel } from "@/lib/raah/labels";
+import { BOOKABLE_VEHICLES, calculateFareAllocation, inr, kmBetween, quoteRide, type PromoResult } from "@/lib/raah/pricing";
 import { useRaah } from "@/lib/raah/store";
 import type { VehicleId } from "@/lib/raah/types";
 import { VehicleArt } from "./art";
@@ -149,44 +148,19 @@ export function FareScreen() {
   const lang = useRaah((s) => s.lang);
   const vehicle = useRaah((s) => s.vehicle);
   const payment = useRaah((s) => s.payment);
-  const rides = useRaah((s) => s.rides);
   const removeStop = useRaah((s) => s.removeStop);
   const setTarget = useRaah((s) => s.setPlaceTarget);
-  const promoInput = useRaah((s) => s.promoInput);
-  const setPromoInput = useRaah((s) => s.setPromoInput);
-  const promo = useRaah((s) => s.promo);
-  const setPromo = useRaah((s) => s.setPromo);
-  const used = useRaah((s) => s.usedPromos);
   const when = useRaah((s) => s.when);
   const setWhen = useRaah((s) => s.setWhen);
   const back = useRaah((s) => s.back);
   const open = useRaah((s) => s.open);
   const trip = useTripKm();
-  const [note, setNote] = useState("");
   if (!trip) return null;
 
-  const rewardProgress = getCustomerRewardProgress(rides);
-  const isCabVehicle = vehicle === "mini" || vehicle === "sedan" || vehicle === "xl";
-  const rewardRouteNeedsVerification = rewardProgress.rewardAvailable && isCabVehicle && trip.routeState !== "road";
-  const rewardApplied = trip.routeState === "road" && isEligibleCustomerFreeRide(rewardProgress, vehicle, trip.km);
-  const standardFare = quoteForTrip(vehicle, trip.km, trip.place.kind, null, trip.route);
-  const fare = rewardApplied
-    ? { ...standardFare, discount: standardFare.total, total: 0, promoCode: CUSTOMER_FREE_RIDE_CODE }
-    : quoteForTrip(vehicle, trip.km, trip.place.kind, promo, trip.route);
-  const allocation = calculateFareAllocation(fare.total, false);
+  const fare = quoteForTrip(vehicle, trip.km, trip.place.kind, null, trip.route);
+  const allocation = calculateFareAllocation(fare.total, trip.km, false, fare.distanceCharge);
   const blocked = fare.availability === "unavailable";
   const invalidSchedule = when !== "now" && new Date(when).getTime() <= Date.now();
-
-  function apply() {
-    if (rewardApplied) {
-      setNote("Your sixth-ride reward is applied automatically. Promo codes cannot be combined with this free ride.");
-      setPromo(null);
-      return;
-    }
-    const result: PromoResult = resolvePromo(promoInput, fare.base + fare.distanceCharge, vehicle, trip!.place.kind, used);
-    setNote(promoReason(result.reason));
-    setPromo(result.ok ? result : null);
-  }
 
   return (
     <div className="pb-8">
@@ -208,40 +182,14 @@ export function FareScreen() {
             + Add stop {trip.stops.length}/3
           </button>
         </div>
-        <Row label={copy("distance") + " · " + trip.km + " km × ₹" + (BOOKABLE_VEHICLES.find((item) => item.id === vehicle)?.perKm ?? 0) + "/km"} value={inr(rewardApplied ? standardFare.total : fare.distanceCharge)} />
-        {fare.discount > 0 ? <Row label="Reward / discount" value={"−" + inr(fare.discount)} /> : null}
+        <Row label={copy("distance") + " · " + trip.km + " km × ₹" + (BOOKABLE_VEHICLES.find((item) => item.id === vehicle)?.perKm ?? 0) + "/km"} value={inr(fare.distanceCharge)} />
+        <Row label="Customer platform fee · ₹1/km extra" value={inr(allocation.companyCommission)} />
         <div className="flex items-center justify-between border-t border-line pt-3">
           <span className="font-semibold">{copy("total")}</span>
           <span className="font-display text-3xl tabular">{blocked ? "—" : inr(fare.total)}</span>
         </div>
-        {rewardApplied ? (
-          <div className="rounded-2xl border border-primary bg-primary-soft p-3">
-            <p className="font-semibold text-primary">Your sixth ride is free</p>
-            <p className="mt-1 text-sm text-muted">This cab route is below 7 km. Kida will fund the Captain's full fare for this reward ride.</p>
-          </div>
-        ) : (
-          <div className="rounded-2xl border border-line p-3">
-            <p className="text-sm font-semibold">Fare allocation · included in your fare</p>
-            <Row label="Captain earnings (80%)" value={inr(allocation.captainReceives)} />
-            <Row label="Kida platform fee (20%)" value={inr(allocation.companyCommission)} />
-            <p className="mt-1 text-xs text-muted">The 20% platform share is included in the listed fare; it is not added as a separate surcharge.</p>
-          </div>
-        )}
-        {rewardProgress.rewardPending ? (
-          <p className="rounded-xl bg-paper p-3 text-sm text-muted">Your sixth-ride reward is already attached to a booking. Complete or cancel that booking before another reward can be used.</p>
-        ) : rewardRouteNeedsVerification ? (
-          <p className="rounded-xl bg-paper p-3 text-sm text-muted">Your free cab ride is available, but Kida must verify the actual road distance before applying it. Please retry when road routing is available.</p>
-        ) : rewardProgress.rewardAvailable && !rewardApplied ? (
-          <p className="rounded-xl bg-paper p-3 text-sm text-muted">{trip.km >= 7 ? "This route is 7 km or longer, so it remains paid. Your free cab ride stays available for a later qualifying route below 7 km." : "You have a free cab ride available. Choose a cab route strictly below 7 km to use it."}</p>
-        ) : null}
+        <div className="rounded-2xl border border-line p-3"><p className="text-sm font-semibold">Fare breakdown</p><Row label="Vehicle fare" value={inr(allocation.captainReceives)} /><Row label="Additional customer platform fee" value={inr(allocation.companyCommission)} /><p className="mt-2 text-xs text-muted">The ₹1/km platform fee is an additional charge paid by the customer.</p></div>
         <p className="text-xs text-muted">{copy("waitingNote")}</p>
-        <div className="flex gap-2">
-          <input className={inputClass} value={promoInput} onChange={(e) => setPromoInput(e.target.value.toUpperCase())} placeholder={copy("promoPh")} aria-label={copy("promo")} disabled={rewardApplied} />
-          <Btn variant="soft" className="shrink-0" onClick={apply} disabled={rewardApplied}>
-            {copy("apply")}
-          </Btn>
-        </div>
-        {note ? <p className="text-sm text-muted">{note}</p> : null}
         <button type="button" onClick={() => open("payments")} className="flex h-12 w-full items-center justify-between rounded-2xl bg-paper px-3 text-left">
           <span className="text-sm text-muted">{copy("payWith")}</span>
           <span className="font-semibold">{payLabel(lang, payment)}</span>
@@ -256,7 +204,7 @@ export function FareScreen() {
             onChange={(event) => setWhen(event.target.value || "now")}
           />
         </label>
-        <Btn className="w-full" disabled={blocked || invalidSchedule || trip.routeState === "loading" || rewardRouteNeedsVerification} onClick={() => open("confirm")}>
+        <Btn className="w-full" disabled={blocked || invalidSchedule || trip.routeState === "loading"} onClick={() => open("confirm")}>
           {copy("continue")}
         </Btn>
       </div>
@@ -281,7 +229,6 @@ export function ConfirmScreen() {
   const vehicle = useRaah((s) => s.vehicle);
   const payment = useRaah((s) => s.payment);
   const when = useRaah((s) => s.when);
-  const rides = useRaah((s) => s.rides);
   const womenPreference = useRaah((s) => s.womenDriverPreference);
   const setWomenPreference = useRaah((s) => s.setWomenDriverPreference);
   const back = useRaah((s) => s.back);
@@ -292,27 +239,22 @@ export function ConfirmScreen() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const requestId = useRef<string | null>(null);
+  const tripPinRef = useRef<string | null>(null);
   if (!drop || !place || !trip) return null;
   const bookingTrip = trip;
-  const rewardProgress = getCustomerRewardProgress(rides);
-  const isCabVehicle = vehicle === "mini" || vehicle === "sedan" || vehicle === "xl";
-  const rewardRouteNeedsVerification = rewardProgress.rewardAvailable && isCabVehicle && bookingTrip.routeState !== "road";
-  const rewardApplied = bookingTrip.routeState === "road" && isEligibleCustomerFreeRide(rewardProgress, vehicle, bookingTrip.km);
-  const standardFare = quoteForTrip(vehicle, bookingTrip.km, place.kind, null, bookingTrip.route);
-  const fare = rewardApplied
-    ? { ...standardFare, discount: standardFare.total, total: 0, promoCode: CUSTOMER_FREE_RIDE_CODE }
-    : quoteForTrip(vehicle, bookingTrip.km, place.kind, useRaah.getState().promo, bookingTrip.route);
-  const regularTotal = rewardApplied ? standardFare.total : fare.total;
+  const fare = quoteForTrip(vehicle, bookingTrip.km, place.kind, null, bookingTrip.route);
 
   async function saveBooking() {
-    if (!user || saving || rewardRouteNeedsVerification) return;
+    if (!user || saving) return;
     setSaving(true);
     setSaveError("");
     try {
       requestId.current ??= crypto.randomUUID();
+      tripPinRef.current ??= String(1000 + Math.floor(Math.random() * 9000));
       const result = await createMyBooking({
         data: {
           clientRequestId: requestId.current,
+          tripPin: tripPinRef.current,
           serviceMode: "ride",
           vehicleId: vehicle,
           paymentMethod: payment,
@@ -321,12 +263,12 @@ export function ConfirmScreen() {
           dropoff: drop,
           stops: bookingTrip.stops,
           scheduledFor: when === "now" ? null : new Date(when).toISOString(),
-          customerRewardCode: rewardApplied ? CUSTOMER_FREE_RIDE_CODE : null,
+
           farePreview: {
             km: Math.round(bookingTrip.km * 10) / 10,
             minutes: Math.ceil(fare.minutes),
             total: Math.round(fare.total),
-            regularTotal: Math.round(regularTotal),
+
             currency: "INR",
           },
         },
@@ -334,14 +276,15 @@ export function ConfirmScreen() {
       if (result.status !== "requested") {
         throw new Error("The booking was saved with an unexpected status. Refresh your booking history.");
       }
-      if (rewardApplied && !result.is_free_ride) {
-        throw new Error("Your sixth-ride reward could not be reserved. Refresh your rides and try again.");
-      }
+      const tripPin = result.tripPin ?? tripPinRef.current;
+      if (!tripPin) throw new Error("Your secure trip PIN could not be created. Refresh your booking and retry.");
       requestId.current = null;
+      tripPinRef.current = null;
       confirm(bookingTrip.route?.distanceKm, bookingTrip.route?.durationMinutes, bookingTrip.route?.path, {
         id: result.id,
         status: "requested",
         isFreeRide: result.is_free_ride,
+        tripPin,
       });
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : "Your booking could not be saved. Please retry.");
@@ -352,7 +295,7 @@ export function ConfirmScreen() {
 
   return (
     <div className="pb-8">
-      <Header title={copy("confirmRide")} subtitle={copy("proto")} onBack={back} />
+      <Header title={copy("confirmRide")} subtitle="Review your route and confirm your ride" onBack={back} />
       <div className="space-y-3 px-4">
         <MapView pickup={pickup} drop={drop} stops={trip.stops} routePath={trip.routePath} className="h-44" />
         <RouteAccuracy trip={trip} />
@@ -367,7 +310,7 @@ export function ConfirmScreen() {
             <p className="text-sm text-muted">
               {payLabel(lang, payment)} · {when === "now" ? copy("now") : when.replace("T", " ")}
             </p>
-            {rewardApplied ? <p className="text-xs font-semibold text-primary">Sixth-ride reward · Kida-funded Captain payout</p> : null}
+
           </div>
           <p className="font-display text-2xl tabular">{inr(fare.total)}</p>
         </div>
@@ -376,31 +319,22 @@ export function ConfirmScreen() {
         </button>
         {authPending ? (
           <p className="rounded-2xl bg-paper px-3 py-3 text-sm text-muted">Checking your Kida account…</p>
-        ) : authEnabled && !user ? (
+        ) : !user ? (
           <div className="space-y-3 rounded-2xl border border-primary/30 bg-primary-soft p-3">
             <div>
               <p className="font-semibold">Sign in to save this booking</p>
               <p className="mt-1 text-sm text-muted">Your ride request will be stored under your Kida account. Use a verified account session to continue.</p>
             </div>
-            {GROK_PROVIDERS.map((provider) => (
-              <button
-                key={provider.providerId}
-                type="button"
-                onClick={() => void signIn(provider.providerId, { callbackURL: "/" })}
-                className="min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm font-semibold"
-              >
-                Continue with {provider.label}
-              </button>
-            ))}
+            <EmailPasswordForm callbackURL="/" />
           </div>
         ) : (
-          <Btn className="w-full" disabled={saving || trip.routeState === "loading" || rewardRouteNeedsVerification} onClick={() => void saveBooking()}>
+          <Btn className="w-full" disabled={saving || trip.routeState === "loading"} onClick={() => void saveBooking()}>
             {saving ? "Saving booking…" : when === "now" ? copy("confirmRide") : copy("scheduleTitle")}
           </Btn>
         )}
         {saveError ? <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">{saveError}</p> : null}
-        {rewardRouteNeedsVerification ? <p className="rounded-xl bg-paper p-3 text-sm text-muted">Your free-ride reward is ready, but the road-distance service is unavailable. Kida will not apply or charge the free ride until the route can be verified.</p> : null}
-        <p className="text-xs text-muted">This records your booking request and fare estimate. Road distance is estimated from OpenStreetMap road data; live traffic, Captain matching, live tracking and payment are not connected yet.</p>
+
+        <p className="text-xs text-muted">Your ride request is sent to eligible online Kida Captains. Captain matching and status updates are connected; payment collection and final fare settlement are not active in this build.</p>
       </div>
     </div>
   );
@@ -419,16 +353,25 @@ function Stop({ label, title, line }: { label: string; title: string; line: stri
 export function AssigningScreen() {
   const copy = useCopy();
   const assign = useRaah((s) => s.assignDriver);
+  const activeRideId = useRaah((s) => s.activeRideId);
+  const ride = useRaah((s) => s.rides.find((item) => item.id === activeRideId));
+  const isBackendRide = Boolean(ride?.backendBookingId);
   useEffect(() => {
+    if (isBackendRide) return;
     const id = window.setTimeout(() => assign(), 1400);
     return () => window.clearTimeout(id);
-  }, [assign]);
+  }, [assign, isBackendRide]);
   return (
     <div className="grid min-h-[60vh] place-items-center px-6 text-center">
       <div>
         <div className="mx-auto size-16 rounded-full bg-primary-soft puck" />
-        <h1 className="mt-6 font-display text-3xl">{copy("searching")}</h1>
-        <p className="mt-2 text-sm text-muted">{copy("simDriver")}</p>
+        <h1 className="mt-6 font-display text-3xl">{isBackendRide ? "Finding your Captain" : copy("searching")}</h1>
+        <p className="mt-2 text-sm text-muted">
+          {isBackendRide
+            ? "Your request is visible to eligible online Captains. This screen updates when a Captain accepts."
+            : copy("simDriver")}
+        </p>
+        {isBackendRide ? <p className="mt-4 text-xs text-muted">Keep Kida open. Please do not travel to the pickup until your Captain is confirmed.</p> : null}
       </div>
     </div>
   );

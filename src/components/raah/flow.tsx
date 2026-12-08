@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Check, Phone, ShieldCheck, Spline } from "lucide-react";
-import { DEMO_OTP } from "@/lib/raah/company";
+import { EmailPasswordForm } from "@/components/auth/EmailPasswordForm";
 import { LANGUAGES } from "@/lib/raah/i18n";
 import { useRaah } from "@/lib/raah/store";
 import { Wordmark } from "./art";
@@ -122,92 +122,18 @@ export function LanguageScreen() {
 }
 
 export function PhoneScreen() {
-  const copy = useCopy();
-  const phone = useRaah((s) => s.phone);
-  const setPhone = useRaah((s) => s.setPhone);
-  const open = useRaah((s) => s.open);
-  const [error, setError] = useState("");
   return (
     <div className="px-4 py-6">
-      <p className="font-display text-4xl tracking-tight text-ink">Kida</p>
-      <h1 className="mt-6 font-display text-3xl">{copy("phoneTitle")}</h1>
-      <p className="mt-2 text-sm text-muted">{copy("phoneSub")}</p>
-      <label className="kida-input mt-6 flex h-14 items-center gap-3 rounded-2xl border border-line bg-paper px-4">
-        <span className="font-semibold">+91</span>
-        <input
-          inputMode="numeric"
-          autoComplete="tel"
-          maxLength={10}
-          value={phone}
-          onChange={(event) => setPhone(event.target.value.replace(/\D/g, "").slice(0, 10))}
-          className="h-full w-full bg-transparent text-lg outline-none tabular"
-          placeholder="98XXXXXX00"
-          aria-label={copy("phoneTitle")}
-        />
-      </label>
-      {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
-      <Btn
-        className="mt-6 w-full"
-        onClick={() => {
-          if (!/^[6-9]\d{9}$/.test(phone)) {
-            setError(copy("phoneBad"));
-            return;
-          }
-          setError("");
-          open("otp");
-        }}
-      >
-        {copy("sendCode")}
-      </Btn>
+      <Wordmark className="text-4xl" />
+      <h1 className="mt-6 text-2xl font-bold">Secure account access</h1>
+      <p className="mt-2 text-sm text-muted">Use your verified Kida account. SMS sign-in will be enabled after a production OTP provider is connected.</p>
+      <EmailPasswordForm callbackURL="/" />
     </div>
   );
 }
 
 export function OtpScreen() {
-  const copy = useCopy();
-  const back = useRaah((s) => s.back);
-  const verify = useRaah((s) => s.verifyOtp);
-  const setToast = useRaah((s) => s.setToast);
-  const [code, setCode] = useState("");
-  const [error, setError] = useState("");
-  return (
-    <div>
-      <Header title={copy("otpTitle")} subtitle={copy("otpSub")} onBack={back} />
-      <div className="px-4">
-        <input
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={6}
-          value={code}
-          onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-          className={`${inputClass} text-center text-2xl tracking-widest tabular`}
-          aria-label={copy("otpTitle")}
-        />
-        <p className="mt-3 text-sm text-muted">
-          Demo code <span className="font-semibold text-ink tabular">{DEMO_OTP}</span>
-        </p>
-        {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
-        <Btn
-          className="mt-5 w-full"
-          onClick={() => {
-            if (!verify(code)) setError(copy("phoneBad"));
-          }}
-        >
-          {copy("verify")}
-        </Btn>
-        <button
-          type="button"
-          className="mt-3 h-11 w-full text-sm font-semibold text-primary"
-          onClick={() => setToast(copy("resend"))}
-        >
-          {copy("resend")}
-        </button>
-        <button type="button" className="h-11 w-full text-sm text-muted" onClick={back}>
-          {copy("changeNumber")}
-        </button>
-      </div>
-    </div>
-  );
+  return <PhoneScreen />;
 }
 
 export function NameScreen() {

@@ -13,9 +13,9 @@ export const VEHICLES: {
   // Client-approved customer rate card. No separate base/minimum fare is added.
   { id: "bike", capacity: 1, base: 0, perKm: 15, arrival: 3, speed: 24, minFare: 0 },
   { id: "auto", capacity: 3, base: 0, perKm: 20, arrival: 5, speed: 20, minFare: 0 },
-  { id: "mini", capacity: 4, base: 0, perKm: 25, arrival: 6, speed: 26, minFare: 0 },
-  // Sedan has no client-approved rate yet; retain its type for existing records but hide it from new bookings.
-  { id: "sedan", capacity: 4, base: 0, perKm: 0, arrival: 8, speed: 28, minFare: 0, availableForBooking: false },
+  { id: "mini", capacity: 4, base: 0, perKm: 22, arrival: 6, speed: 26, minFare: 0 },
+  // Client-approved Sedan category.
+  { id: "sedan", capacity: 4, base: 0, perKm: 25, arrival: 8, speed: 28, minFare: 0 },
   { id: "xl", capacity: 7, base: 0, perKm: 30, arrival: 11, speed: 26, minFare: 0 },
 ];
 
@@ -59,40 +59,9 @@ export interface PromoResult {
 }
 
 export function resolvePromo(
-  raw: string,
-  subtotal: number,
-  vehicle: VehicleId,
-  kind: PlaceKind,
-  used: string[],
+  _raw: string, _subtotal: number, _vehicle: VehicleId, _kind: PlaceKind, _used: string[],
 ): PromoResult {
-  const code = raw.trim().toUpperCase();
-  if (!code) return { ok: false, code: null, discount: 0, reason: "empty" };
-  if (used.includes(code) && code === "KIDA50") {
-    return { ok: false, code, discount: 0, reason: "used" };
-  }
-  if (code === "KIDA50") {
-    return { ok: true, code, discount: Math.min(50, subtotal), reason: "first" };
-  }
-  if (code === "FEST25") {
-    return { ok: true, code, discount: Math.min(40, Math.round(subtotal * 0.1)), reason: "fest" };
-  }
-  if (code === "VILLAGE20") {
-    if ((vehicle === "bike" || vehicle === "auto") && (kind === "village" || kind === "town")) {
-      return { ok: true, code, discount: Math.min(20, subtotal), reason: "village" };
-    }
-    return { ok: false, code, discount: 0, reason: "village-only" };
-  }
-  if (code === "CITY15") {
-    if (kind === "metro" || kind === "city") {
-      return { ok: true, code, discount: Math.min(15, subtotal), reason: "city" };
-    }
-    return { ok: false, code, discount: 0, reason: "city-only" };
-  }
-  if (code === "REFER75") {
-    if (used.includes(code)) return { ok: false, code, discount: 0, reason: "used" };
-    return { ok: true, code, discount: Math.min(75, subtotal), reason: "refer" };
-  }
-  return { ok: false, code, discount: 0, reason: "unknown" };
+  return { ok: false, code: null, discount: 0, reason: "offers-disabled" };
 }
 
 export function quoteRide(
@@ -106,12 +75,13 @@ export function quoteRide(
   const base = meta.base;
   const distanceCharge = Math.round(meta.perKm * km);
   const waiting = 0;
-  const discount = promo?.ok ? promo.discount : 0;
+  const discount = 0;
   const taxable = Math.max(0, base + distanceCharge + waiting - discount);
   // The client supplied per-kilometre rates are shown as the fare. Tax/base/minimum
   // add-ons are not introduced until the client approves them.
   const tax = 0;
-  const total = avail === "unavailable" ? 0 : Math.max(meta.minFare, taxable);
+  const platformFee = Math.round(km);
+  const total = avail === "unavailable" ? 0 : Math.max(meta.minFare, taxable) + platformFee;
   const speed = meta.speed + Math.min(22, km * 0.35);
   const minutes = Math.max(4, Math.round((km / speed) * 60));
   const arrivalMin = meta.arrival + (kind === "village" ? 4 : kind === "town" ? 2 : 0);
@@ -125,7 +95,7 @@ export function quoteRide(
     tax,
     discount,
     total,
-    promoCode: promo?.ok ? promo.code : null,
+    promoCode: null,
     availability: avail,
   };
 }
@@ -139,25 +109,40 @@ export function inr(n: number) {
 }
 
 
-export const PLATFORM_COMMISSION_PERCENT = 20;
-export const CAPTAIN_SHARE_PERCENT = 80;
+export const PLATFORM_FEE_PER_KM = 1;
 
-/** Fare allocation for a normal trip or a company-funded sixth-ride reward. */
-export function calculateFareAllocation(customerFare: number, companyFundedFreeRide = false) {
-  const grossFare = Math.max(0, Math.round(customerFare));
+/**
+ * The Captain receives 100% of the contracted vehicle/km rate.
+ * The ₹1/km platform fee is an EXTRA charge to the customer, never deducted
+ * from Captain earnings. The Captain's ledger records that fee as a payable
+ * to Kida when the Captain collects the customer's money.
+ *
+ * For promotional rides, Kida funds the discount so that the Captain's
+ * contracted vehicle fare is not reduced.
+ */
+export function calculateFareAllocation(
+  customerFare: number,
+  distanceKm: number,
+  companyFundedFreeRide = false,
+  contractedCaptainFare?: number,
+) {
+  const customerTotal = Math.max(0, Math.round(customerFare));
+  const platformFee = Math.max(0, Math.round(distanceKm * PLATFORM_FEE_PER_KM));
+  const captainFare = Math.max(0, Math.round(contractedCaptainFare ?? (companyFundedFreeRide ? customerTotal : Math.max(0, customerTotal - platformFee))));
   if (companyFundedFreeRide) {
     return {
       customerPays: 0,
-      captainReceives: grossFare,
+      captainReceives: captainFare,
       companyCommission: 0,
-      companySubsidy: grossFare,
+      companySubsidy: captainFare,
     };
   }
-  const companyCommission = Math.round((grossFare * PLATFORM_COMMISSION_PERCENT) / 100);
+  const companyCommission = Math.min(platformFee, customerTotal);
+  const customerVehiclePayment = Math.max(0, customerTotal - companyCommission);
   return {
-    customerPays: grossFare,
-    captainReceives: grossFare - companyCommission,
+    customerPays: customerTotal,
+    captainReceives: captainFare,
     companyCommission,
-    companySubsidy: 0,
+    companySubsidy: Math.max(0, captainFare - customerVehiclePayment),
   };
 }

@@ -1,4 +1,4 @@
-import { History, House, Shield, Tag, UserRound } from "lucide-react";
+import { History, House, Shield, ReceiptText, UserRound } from "lucide-react";
 import type { Screen } from "@/lib/raah/types";
 import { useRaah } from "@/lib/raah/store";
 import { AssigningScreen, ConfirmScreen, FareScreen, VehiclesScreen } from "./book";
@@ -120,7 +120,7 @@ export function TabBar() {
   const items: { id: Screen; label: string; icon: typeof House }[] = [
     { id: "home", label: copy("navHome"), icon: House },
     { id: "history", label: copy("navRides"), icon: History },
-    { id: "offers", label: copy("navOffers"), icon: Tag },
+    { id: "offers", label: "Fees", icon: ReceiptText },
     { id: "safe", label: copy("navSafety"), icon: Shield },
     { id: "account", label: copy("navAccount"), icon: UserRound },
   ];
@@ -150,7 +150,6 @@ export function ProtoChrome() {
   const clear = useRaah((s) => s.clearToast);
   return (
     <>
-      <p className="kida-proto-banner bg-ink px-3 text-center text-xs font-semibold text-surface">{copy("proto")}</p>
       {consent === "link_sent" ? (
         <button type="button" onClick={() => open("consent")} className="w-full bg-accent px-3 py-2 text-left text-sm font-semibold text-accent-ink">
           {copy("linkWaiting")}
