@@ -41,12 +41,15 @@ export function EmailPasswordForm({
             });
 
       if (result.error) {
-        throw new Error(result.error.message || "Authentication failed.");
+        const message=result.error.message || "Authentication failed.";
+        throw new Error(mode==="sign-up" && /already|exist|duplicate|unique/i.test(message)
+          ? "Email already registered. Customer, Captain and Operations each need a separate email. Use Forgot password for an existing account."
+          : message);
       }
 
       if (mode === "sign-up") {
         setPendingVerification(true);
-        setNotice("Account created. Please check your inbox for a verification email before using Kida. You can sign in while email verification is being configured.");
+        setNotice("Account created. Sign in using this email for the selected Kida application. Verify the email once delivery is enabled.");
         setMode("sign-in");
         setPassword("");
         return;

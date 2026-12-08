@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { authMiddleware } from "@/lib/auth/middleware";
+import { customerAuthMiddleware } from "./account-portals-server";
 import { getSql } from "@/lib/db";
 import type { BookingStatus } from "./booking-state";
 import { parseOsrmRouteResponse } from "./osrm-route";
@@ -135,7 +136,7 @@ function persistSelection(selection: z.infer<typeof selectionSchema>) {
 }
 
 export const getMyProfile = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
+  .middleware([customerAuthMiddleware])
   .handler(async ({ context }) => {
     const sql = await getSql();
     const rows = await sql.query<ProfileRow>(
@@ -151,7 +152,7 @@ export const getMyProfile = createServerFn({ method: "GET" })
 
 export const saveMyProfile = createServerFn({ method: "POST" })
   .validator((input: unknown) => profileSchema.parse(input))
-  .middleware([authMiddleware])
+  .middleware([customerAuthMiddleware])
   .handler(async ({ context, data }) => {
     const sql = await getSql();
     const rows = await sql.query<ProfileRow>(
@@ -182,7 +183,7 @@ export const saveMyProfile = createServerFn({ method: "POST" })
 
 export const createMyBooking = createServerFn({ method: "POST" })
   .validator((input: unknown) => createBookingSchema.parse(input))
-  .middleware([authMiddleware])
+  .middleware([customerAuthMiddleware])
   .handler(async ({ context, data }) => {
     const sql = await getSql();
 
@@ -284,7 +285,7 @@ export const createMyBooking = createServerFn({ method: "POST" })
   });
 
 export const listMyBookings = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
+  .middleware([customerAuthMiddleware])
   .handler(async ({ context }) => {
     const sql = await getSql();
     return sql.query<BookingRow>(
@@ -305,7 +306,7 @@ export const listMyBookings = createServerFn({ method: "GET" })
 
 export const getMyBooking = createServerFn({ method: "GET" })
   .validator((input: unknown) => z.object({ bookingId: z.string().uuid() }).strict().parse(input))
-  .middleware([authMiddleware])
+  .middleware([customerAuthMiddleware])
   .handler(async ({ context, data }) => {
     const sql = await getSql();
     const rows = await sql.query<BookingRow>(
@@ -325,7 +326,7 @@ export const getMyBooking = createServerFn({ method: "GET" })
 
 export const getMyBookingEvents = createServerFn({ method: "GET" })
   .validator((input: unknown) => z.object({ bookingId: z.string().uuid() }).strict().parse(input))
-  .middleware([authMiddleware])
+  .middleware([customerAuthMiddleware])
   .handler(async ({ context, data }) => {
     const sql = await getSql();
     return sql.query<{
@@ -348,7 +349,7 @@ export const getMyBookingEvents = createServerFn({ method: "GET" })
 
 export const cancelMyBooking = createServerFn({ method: "POST" })
   .validator((input: unknown) => cancelSchema.parse(input))
-  .middleware([authMiddleware])
+  .middleware([customerAuthMiddleware])
   .handler(async ({ context, data }) => {
     const sql = await getSql();
     const rows = await sql.query<{
@@ -395,7 +396,7 @@ export const cancelMyBooking = createServerFn({ method: "POST" })
 
 export const createMySupportTicket = createServerFn({ method: "POST" })
   .validator((input: unknown) => ticketSchema.parse(input))
-  .middleware([authMiddleware])
+  .middleware([customerAuthMiddleware])
   .handler(async ({ context, data }) => {
     const sql = await getSql();
     const rows = await sql.query<TicketRow>(
@@ -417,7 +418,7 @@ export const createMySupportTicket = createServerFn({ method: "POST" })
 
 export const createMySafetyIncident = createServerFn({ method: "POST" })
   .validator((input: unknown) => incidentSchema.parse(input))
-  .middleware([authMiddleware])
+  .middleware([customerAuthMiddleware])
   .handler(async ({ context, data }) => {
     const sql = await getSql();
     const rows = await sql.query<{
@@ -446,7 +447,7 @@ export const createMySafetyIncident = createServerFn({ method: "POST" })
   });
 
 export const listMySupportTickets = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
+  .middleware([customerAuthMiddleware])
   .handler(async ({ context }) => {
     const sql = await getSql();
     return sql.query<TicketRow>(
@@ -469,7 +470,7 @@ const captainRatingSchema = z.object({
 /** Save or update the signed-in customer's rating for their own completed, assigned ride. */
 export const rateMyCompletedRide = createServerFn({ method: "POST" })
   .validator((input: unknown) => captainRatingSchema.parse(input))
-  .middleware([authMiddleware])
+  .middleware([customerAuthMiddleware])
   .handler(async ({ context, data }) => {
     const sql = await getSql();
     const rows = await sql.query<{
@@ -529,7 +530,7 @@ async function getVerifiedRouteQuote(points: Array<{lat:number;lng:number}>): Pr
 /** Request a server-priced change to an active trip. The assigned Captain must accept before booking data changes. */
 export const requestMyTripChange = createServerFn({ method: "POST" })
   .validator((input: unknown) => tripChangeSchema.parse(input))
-  .middleware([authMiddleware])
+  .middleware([customerAuthMiddleware])
   .handler(async ({ context, data }) => {
     const sql=await getSql();
     const rows=await sql.query<{

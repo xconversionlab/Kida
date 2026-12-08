@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { EmailPasswordForm } from "@/components/auth/EmailPasswordForm";
+import { KidaPortalGate } from "@/components/auth/KidaPortalGate";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { getOperationsDashboard, reviewCaptainApplication, recordCaptainFeeSettlement, grantOperationsStaffAccess } from "@/lib/kida/operations-server";
 import { SupportDesk } from "@/components/kida/SupportDesk";
@@ -10,7 +11,7 @@ import {
   type CaptainDocumentChecks,
 } from "@/lib/kida/operations-review";
 
-export const Route = createFileRoute("/operations")({ component: OperationsDashboard });
+export const Route = createFileRoute("/operations")({ component: OperationsPortal });
 
 type Dashboard = Awaited<ReturnType<typeof getOperationsDashboard>>;
 type Filter = "needs_review" | "all" | "approved" | "needs_changes" | "rejected";
@@ -82,6 +83,7 @@ function fareLabel(value: string | null): string {
   return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(amount);
 }
 
+function OperationsPortal(){return <KidaPortalGate portal="operations"><OperationsDashboard /></KidaPortalGate>;}
 function OperationsDashboard() {
   const { user, isPending } = useCurrentUserState();
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);

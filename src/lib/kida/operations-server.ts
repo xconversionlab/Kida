@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getSql } from "@/lib/db";
+import { assertKidaPortal } from "./account-portals-server";
 import {
   isCaptainApplicationApprovalReady,
   type CaptainDocumentChecks,
@@ -98,6 +99,7 @@ type OperationsApplication = {
 };
 
 async function requireOperationsAdmin(sql: Awaited<ReturnType<typeof getSql>>, userId: string) {
+  await assertKidaPortal(sql,userId,"operations");
   const rows = await sql.query<{ role: string }>(
     "select role from public.kida_user_roles where user_id = $1 and role = 'admin' limit 1",
     [userId],
@@ -395,6 +397,7 @@ export const grantOperationsStaffAccess = createServerFn({ method: "POST" })
           from public."user"
          where lower(email)=lower($1)
            and "emailVerified"=true
+           and exists (select 1 from public.kida_account_portals p where p.user_id=id and p.portal='operations')
            and id <> $2
          limit 1
       ), granted as (

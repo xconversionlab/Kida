@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { authMiddleware } from "@/lib/auth/middleware";
+import { captainAuthMiddleware } from "./account-portals-server";
 import { getSql } from "@/lib/db";
 import { canTransitionBooking, type BookingStatus } from "./booking-state";
 import { createTripPinCredentials, decryptTripPin, matchesTripPin } from "./trip-pin";
@@ -139,7 +140,7 @@ async function requireCaptain(sql: Awaited<ReturnType<typeof getSql>>, userId: s
 /** Public application intake. It never grants the Captain role or approves KYC. */
 export const applyForCaptain = createServerFn({ method: "POST" })
   .validator((input: unknown) => applicationSchema.parse(input))
-  .middleware([authMiddleware])
+  .middleware([captainAuthMiddleware])
   .handler(async ({ context, data }) => {
     const sql = await getSql();
     const existingRole = await sql.query<{ role: string }>(
@@ -236,7 +237,7 @@ export const applyForCaptain = createServerFn({ method: "POST" })
 
 /** Dashboard state for the signed-in Captain. Unapproved users receive no trip/customer data. */
 export const getMyCaptainPortal = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
+  .middleware([captainAuthMiddleware])
   .handler(async ({ context }) => {
     const sql = await getSql();
     const roles = await sql.query<{ role: string }>(
@@ -445,7 +446,7 @@ const respondTripChangeSchema=z.object({
 /** Assigned Captain decides whether to apply the Customer's proposed route and server-calculated fare. */
 export const respondCaptainTripChange=createServerFn({method:"POST"})
   .validator((input:unknown)=>respondTripChangeSchema.parse(input))
-  .middleware([authMiddleware])
+  .middleware([captainAuthMiddleware])
   .handler(async({context,data})=>{
     const sql=await getSql();
     await requireCaptain(sql,context.userId);
@@ -520,7 +521,7 @@ async function getCaptainDailyOnlineMinutes(sql: Awaited<ReturnType<typeof getSq
 /** Turn availability on only after admin approval and the required ledger balance are configured. */
 export const setCaptainAvailability = createServerFn({ method: "POST" })
   .validator((input: unknown) => onlineSchema.parse(input))
-  .middleware([authMiddleware])
+  .middleware([captainAuthMiddleware])
   .handler(async ({ context, data }) => {
     const sql = await getSql();
     if (data.isOnline) {
@@ -570,7 +571,7 @@ export const setCaptainAvailability = createServerFn({ method: "POST" })
 /** Accept one matching customer booking atomically; a booking can be won by only one Captain. */
 export const acceptCaptainBooking = createServerFn({ method: "POST" })
   .validator((input: unknown) => acceptSchema.parse(input))
-  .middleware([authMiddleware])
+  .middleware([captainAuthMiddleware])
   .handler(async ({ context, data }) => {
     const sql = await getSql();
     const captain = await requireCaptain(sql, context.userId);
@@ -649,7 +650,7 @@ export const acceptCaptainBooking = createServerFn({ method: "POST" })
 /** Advance the assigned ride. Starting the trip requires the customer PIN. */
 export const advanceCaptainBooking = createServerFn({ method: "POST" })
   .validator((input: unknown) => transitionSchema.parse(input))
-  .middleware([authMiddleware])
+  .middleware([captainAuthMiddleware])
   .handler(async ({ context, data }) => {
     const sql = await getSql();
     await requireCaptain(sql, context.userId);
@@ -756,7 +757,7 @@ export const advanceCaptainBooking = createServerFn({ method: "POST" })
 /** Save only the latest GPS fix while the Captain is online. */
 export const updateCaptainLocation = createServerFn({ method: "POST" })
   .validator((input: unknown) => locationSchema.parse(input))
-  .middleware([authMiddleware])
+  .middleware([captainAuthMiddleware])
   .handler(async ({ context, data }) => {
     const sql = await getSql();
     if (await getCaptainDailyOnlineMinutes(sql, context.userId) >= 480) {
@@ -806,7 +807,7 @@ export const updateCaptainLocation = createServerFn({ method: "POST" })
 /** Customer-only trip PIN registration. The raw PIN is never stored in the database. */
 export const setMyBookingTripPin = createServerFn({ method: "POST" })
   .validator((input: unknown) => pinSchema.parse(input))
-  .middleware([authMiddleware])
+  .middleware([captainAuthMiddleware])
   .handler(async ({ context, data }) => {
     const sql = await getSql();
     const credentials = createTripPinCredentials(data.bookingId, data.tripPin);
@@ -827,7 +828,7 @@ export const setMyBookingTripPin = createServerFn({ method: "POST" })
 
 /** Live view for a customer's own bookings, including only the assigned Captain's fresh location. */
 export const listMyBookingsWithCaptain = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
+  .middleware([captainAuthMiddleware])
   .handler(async ({ context }) => {
     const sql = await getSql();
     const rows = await sql.query<{

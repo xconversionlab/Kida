@@ -5,8 +5,10 @@ import { useRaah } from "@/lib/raah/store";
 import { useKidaCustomerSync } from "@/lib/kida/customer-sync";
 import { CustomerScreens, ProtoChrome, TabBar } from "./screens";
 import { Wordmark } from "./art";
+import { KidaPortalGate } from "@/components/auth/KidaPortalGate";
 
-export function RaahApp() {
+export function RaahApp() {return <KidaPortalGate portal="customer"><RaahCustomerApp /></KidaPortalGate>;}
+function RaahCustomerApp() {
   const { user, isPending } = useCurrentUserState();
   const [ready, setReady] = useState(false);
   useKidaCustomerSync(ready);

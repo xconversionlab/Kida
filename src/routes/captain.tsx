@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { EmailPasswordForm } from "@/components/auth/EmailPasswordForm";
+import { KidaPortalGate } from "@/components/auth/KidaPortalGate";
 import { AccountSecurityPanel } from "@/components/auth/AccountSecurityPanel";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import {
@@ -17,7 +18,7 @@ import { CaptainControls } from "@/components/kida/CaptainControls";
 import type { Selection, VehicleId } from "@/lib/raah/types";
 import { vehicleMeta } from "@/lib/raah/pricing";
 
-export const Route = createFileRoute("/captain")({ component: CaptainRegularApp });
+export const Route = createFileRoute("/captain")({ component: CaptainPortal });
 
 type Portal = Awaited<ReturnType<typeof getMyCaptainPortal>>;
 type VehicleChoice = "bike" | "auto" | "mini" | "sedan" | "xl";
@@ -162,6 +163,7 @@ function Button({ children, onClick, disabled = false, variant = "dark", type = 
   );
 }
 
+function CaptainPortal(){return <KidaPortalGate portal="captain"><CaptainRegularApp /></KidaPortalGate>;}
 function CaptainRegularApp() {
   const { user, isPending } = useCurrentUserState();
   const [portal, setPortal] = useState<Portal | null>(null);
