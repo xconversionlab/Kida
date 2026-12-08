@@ -77,6 +77,7 @@ test("the auth schema is copied into the active migration directory", () => {
     { name: "0014_full_captain_share.sql", path: "0014_full_captain_share.sql" },
     { name: "0015_separate_account_portals.sql", path: "0015_separate_account_portals.sql" },
     { name: "0016_captain_private_documents.sql", path: "0016_captain_private_documents.sql" },
+    { name: "0017_private_captain_approval_guard.sql", path: "0017_private_captain_approval_guard.sql" },
   ]);
   assert.ok(readdirSync(join(migrationsDir, "auth")).includes("0001_auth.sql"));
 });
