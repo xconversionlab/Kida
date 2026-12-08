@@ -10,6 +10,7 @@ export function EmailPasswordForm({
 }: EmailPasswordFormProps) {
   const [mode, setMode] = useState<"sign-in" | "sign-up" | "forgot">("sign-in");
   const [notice, setNotice] = useState("");
+  const [pendingVerification, setPendingVerification] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -43,6 +44,13 @@ export function EmailPasswordForm({
         throw new Error(result.error.message || "Authentication failed.");
       }
 
+      if (mode === "sign-up") {
+        setPendingVerification(true);
+        setNotice("Account created. Please check your inbox for a verification email before using Kida. You can sign in while email verification is being configured.");
+        setMode("sign-in");
+        setPassword("");
+        return;
+      }
       window.location.assign(callbackURL);
     } catch (cause) {
       setError(
@@ -101,6 +109,7 @@ export function EmailPasswordForm({
         </label> : null}
 
         {notice ? <p role="status" className="rounded-xl bg-green-50 p-3 text-sm text-green-800">{notice}</p> : null}
+        {pendingVerification && mode === "sign-in" ? <p className="text-xs text-neutral-500">Check spam or promotions if the verification message is missing.</p> : null}
         {error ? (
           <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">
             {error}

@@ -1,4 +1,6 @@
 import { betterAuth } from "better-auth";
+import { createAuthMiddleware } from "better-auth/api";
+import { resendConfigured, sendKidaEmail } from "./transactional-email";
 import { getCookie } from "@tanstack/react-start/server";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { randomBytes } from "node:crypto";
@@ -75,24 +77,46 @@ export const auth = betterAuth({
   trustedOrigins,
   emailAndPassword: {
     enabled: emailAndPasswordEnabled,
+    // Keep existing accounts accessible while Resend credentials are being provisioned.
     requireEmailVerification: false,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
-      const apiKey = env("RESEND_API_KEY");
-      const sender = env("KIDA_RESET_EMAIL_FROM");
-      if (!apiKey || !sender) throw new Error("Password recovery email is not configured.");
-      const response = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          from: sender,
-          to: [user.email],
-          subject: "Reset your Kida password",
-          text: `A password reset was requested for your Kida account. Open this secure link to set a new password: ${url}\n\nIf you did not request this, you can ignore this email.`,
-        }),
-      });
-      if (!response.ok) throw new Error("Password recovery delivery failed.");
+      await sendKidaEmail({ to:user.email, name:user.name, kind:"reset", link:url });
     },
+    onPasswordReset: async ({ user }) => {
+      try { await sendKidaEmail({ to:user.email, name:user.name, kind:"password-changed" }); }
+      catch { console.error("Kida password reset completed; security email could not be sent."); }
+    },
+  },
+  emailVerification: {
+    sendOnSignUp: true,
+    sendVerificationEmail: async ({ user, url }) => {
+      if (!resendConfigured()) return;
+      await sendKidaEmail({ to:user.email, name:user.name, kind:"verify", link:url });
+    },
+    afterEmailVerification: async (user) => {
+      if (!resendConfigured()) return;
+      try { await sendKidaEmail({ to:user.email, name:user.name, kind:"welcome" }); }
+      catch { console.error("Kida welcome email delivery failed."); }
+    },
+  },
+  user: {
+    changeEmail: {
+      enabled: true,
+      sendChangeEmailConfirmation: async ({ user, newEmail, url }) => {
+        await sendKidaEmail({ to:user.email, name:user.name, kind:"email-change-request", newEmail, link:url });
+      },
+    },
+  },
+  hooks: {
+    after: createAuthMiddleware(async (ctx) => {
+      if (!resendConfigured()) return;
+      if (ctx.path === "/change-password" && ctx.context.session?.user?.email) {
+        const user = ctx.context.session.user;
+        try { await sendKidaEmail({ to:user.email, name:user.name, kind:"password-changed" }); }
+        catch { console.error("Kida password change completed; security email could not be sent."); }
+      }
+    }),
   },
   session: {
     cookieCache: { enabled: true, maxAge: 300 },

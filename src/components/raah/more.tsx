@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { signOut } from "@/lib/auth/client";
+import { AccountSecurityPanel } from "@/components/auth/AccountSecurityPanel";
 import { EmailPasswordForm } from "@/components/auth/EmailPasswordForm";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { createMySafetyIncident, createMySupportTicket, getMyProfile, saveMyProfile } from "@/lib/kida/server";
@@ -399,6 +400,7 @@ export function SettingsScreen() {
         <Btn variant="line" className="w-full" onClick={() => open("language")}>
           {copy("language")}
         </Btn>
+        <AccountSecurityPanel />
         <Card>
           <p className="font-semibold">{copy("deleteAccount")}</p>
           <p className="mt-1 text-sm text-muted">{copy("deleteHint")}</p>

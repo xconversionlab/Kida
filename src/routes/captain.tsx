@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { EmailPasswordForm } from "@/components/auth/EmailPasswordForm";
+import { AccountSecurityPanel } from "@/components/auth/AccountSecurityPanel";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import {
   acceptCaptainBooking,
@@ -610,6 +611,8 @@ function CaptainRegularApp() {
           ))}
         </div>
       </Card>
+
+      <details className="rounded-xl border bg-white p-4"><summary className="cursor-pointer font-semibold">Account security, email and password</summary><AccountSecurityPanel /></details>
 
       <CaptainControls bookingId={active?.id ?? null} position={captainPosition} />
 
