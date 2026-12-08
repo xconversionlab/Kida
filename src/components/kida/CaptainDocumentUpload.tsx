@@ -61,11 +61,9 @@ export function CaptainDocumentUpload({onUpdate,onBusy}:{onUpdate:(kinds:KidaDoc
   try{
    const contents=await prepareFile(file,kind);
    const result=await uploadCaptainDocument({data:{kind,filename:file.name.slice(0,180),...contents}});
-   setFiles(old=>{
-     const next=[...old.filter(f=>f.kind!==kind),result];
-     onUpdate(next.map(f=>f.kind));
-     return next;
-   });
+   const next=[...files.filter(f=>f.kind!==kind),result];
+   setFiles(next);
+   onUpdate(next.map(f=>f.kind));
   }catch(e){setError(e instanceof Error?e.message:"Upload failed. Please try again.");}
   finally{setUploading(null);onBusy(false);}
  }
