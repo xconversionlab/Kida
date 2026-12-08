@@ -89,7 +89,10 @@ export const auth = betterAuth({
     },
   },
   emailVerification: {
-    sendOnSignUp: true,
+    // Resend's test sender rejects unverified recipient domains (HTTP 403).
+    // Signup must not silently create an account and then surface a delivery failure.
+    // Explicit verification can be requested after a verified sending domain is configured.
+    sendOnSignUp: false,
     sendVerificationEmail: async ({ user, url }) => {
       if (!resendConfigured()) return;
       await sendKidaEmail({ to:user.email, name:user.name, kind:"verify", link:url });

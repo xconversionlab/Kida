@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { EmailPasswordForm } from "@/components/auth/EmailPasswordForm";
+import { signOut } from "@/lib/auth/client";
 import { KidaPortalGate } from "@/components/auth/KidaPortalGate";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { getOperationsDashboard, reviewCaptainApplication, recordCaptainFeeSettlement, grantOperationsStaffAccess } from "@/lib/kida/operations-server";
@@ -238,8 +239,8 @@ function OperationsDashboard() {
           <Eyebrow>Restricted workspace</Eyebrow>
           <h1 className="mt-2 text-2xl font-black">Operations access required</h1>
           <p className="mt-2 text-sm leading-6 text-neutral-600">This account does not have the Kida admin role. Captain applicants and Captains cannot access application records or review actions.</p>
-          <p className="mt-3 text-xs text-neutral-500">Your registration is complete, but dashboard access requires an existing Operations administrator to approve your verified email.</p>
-          <a href="/" className="mt-5 inline-flex min-h-11 items-center rounded-xl border border-neutral-200 px-4 text-sm font-bold">Return to Kida</a>
+          <p className="mt-3 text-sm text-neutral-600">Your login is working. This account is registered for Operations but requires administrator approval before you can view Captain applications or bookings. Do not create another account with the same email.</p>
+          <button type="button" onClick={() => void signOut("/operations")} className="mt-5 inline-flex min-h-11 items-center rounded-xl border border-neutral-200 px-4 text-sm font-bold">Sign out and use another email</button>
         </Panel>
       </PageShell>
     );

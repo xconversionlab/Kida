@@ -10,7 +10,6 @@ export function EmailPasswordForm({
 }: EmailPasswordFormProps) {
   const [mode, setMode] = useState<"sign-in" | "sign-up" | "forgot">("sign-in");
   const [notice, setNotice] = useState("");
-  const [pendingVerification, setPendingVerification] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -41,19 +40,18 @@ export function EmailPasswordForm({
             });
 
       if (result.error) {
-        const message=result.error.message || "Authentication failed.";
-        throw new Error(mode==="sign-up" && /already|exist|duplicate|unique/i.test(message)
-          ? "Email already registered. Customer, Captain and Operations each need a separate email. Use Forgot password for an existing account."
-          : message);
+        const message = result.error.message || "Authentication failed.";
+        if (mode === "sign-up" && /already|exist|duplicate|unique/i.test(message)) {
+          setMode("sign-in");
+          setNotice("This email already has a Kida account. Your earlier registration may have succeeded. Sign in using the password you created; do not register again.");
+          setPassword("");
+          return;
+        }
+        throw new Error(message);
       }
 
-      if (mode === "sign-up") {
-        setPendingVerification(true);
-        setNotice("Account created. Sign in using this email for the selected Kida application. Verify the email once delivery is enabled.");
-        setMode("sign-in");
-        setPassword("");
-        return;
-      }
+      // Better Auth signs the user in after successful registration.
+      // Navigate to the selected portal immediately; do not force a second signup.
       window.location.assign(callbackURL);
     } catch (cause) {
       setError(
@@ -112,7 +110,6 @@ export function EmailPasswordForm({
         </label> : null}
 
         {notice ? <p role="status" className="rounded-xl bg-green-50 p-3 text-sm text-green-800">{notice}</p> : null}
-        {pendingVerification && mode === "sign-in" ? <p className="text-xs text-neutral-500">Check spam or promotions if the verification message is missing.</p> : null}
         {error ? (
           <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">
             {error}
