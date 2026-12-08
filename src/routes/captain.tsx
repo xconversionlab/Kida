@@ -172,6 +172,7 @@ function CaptainRegularApp() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [form, setForm] = useState<ApplicationForm>(initialForm);
+  const restoredApplicationRef = useRef<string | null>(null);
   const [savedDocuments,setSavedDocuments] = useState<KidaDocumentKind[]>([]);
   const [documentUploading,setDocumentUploading] = useState(false);
   const onDocumentsUpdate=useCallback((kinds:KidaDocumentKind[])=>setSavedDocuments(kinds),[]);
@@ -227,6 +228,37 @@ function CaptainRegularApp() {
       if (timer !== undefined) window.clearTimeout(timer);
     };
   }, [user]);
+
+  // A review requesting changes must reopen an editable application with
+  // previously submitted details. Restore them only once so polling cannot
+  // overwrite edits made while the Captain is correcting their application.
+  useEffect(() => {
+    const application = portal?.application;
+    if (!application || !["needs_changes", "rejected"].includes(application.status)) {
+      if (!application) restoredApplicationRef.current = null;
+      return;
+    }
+    if (restoredApplicationRef.current === application.id) return;
+    restoredApplicationRef.current = application.id;
+    setForm({
+      fullName: application.full_name,
+      phone: application.phone_e164,
+      vehicleId: application.vehicle_id as VehicleChoice,
+      registrationNumber: application.registration_number,
+      vehicleMakeModel: application.vehicle_make_model,
+      vehicleColour: application.vehicle_colour,
+      serviceCity: application.service_city,
+      licenceIdentifier: application.licence_identifier ?? "",
+      licenceExpiresOn: application.licence_expires_on ?? "",
+      commercialPermitExpiresOn: application.commercial_permit_expires_on ?? "",
+      insuranceExpiresOn: application.insurance_expires_on ?? "",
+      fitnessExpiresOn: application.fitness_expires_on ?? "",
+      pucExpiresOn: application.puc_expires_on ?? "",
+      drivingLicence: Boolean(application.licence_identifier),
+      commercialPermit: Boolean(application.commercial_permit_expires_on),
+      insurance: Boolean(application.insurance_expires_on),
+    });
+  }, [portal?.application?.id, portal?.application?.status]);
 
   const isOnline = Boolean(portal?.profile?.is_online);
   useEffect(() => {
@@ -419,7 +451,7 @@ function CaptainRegularApp() {
   }
 
   if (!portal.hasCaptainRole && portal.application?.status !== "approved") {
-    if (portal.application) {
+    if (portal.application?.status === "pending_review") {
       const state = portal.application.status;
       return (
         <PageShell>
@@ -447,8 +479,14 @@ function CaptainRegularApp() {
       <PageShell>
         <Card>
           <TopLabel>Become a Kida Captain</TopLabel>
-          <h1 className="mt-2 text-3xl font-black">Your road. Your workday.</h1>
-          <p className="mt-2 text-sm text-neutral-600">Submit your details to begin Kida's Captain onboarding. This form is not a document-verification approval.</p>
+          <h1 className="mt-2 text-3xl font-black">{portal.application ? "Correct and resubmit your application" : "Your road. Your workday."}</h1>
+          {portal.application ? (
+            <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+              <p className="font-bold">Operations requested corrections · {portal.application.status.replaceAll("_", " ")}</p>
+              <p className="mt-1">{portal.application.reviewer_note || "Update the requested details and documents before resubmission."}</p>
+              <p className="mt-2 text-xs">Your previous details and uploaded documents are saved. Only replace files that need changing.</p>
+            </div>
+          ) : <p className="mt-2 text-sm text-neutral-600">Submit your details to begin Kida's Captain onboarding. This form is not a document-verification approval.</p>}
           <form className="mt-5 space-y-4" onSubmit={(event) => void submitApplication(event)}>
             <Field label="Full name" value={form.fullName} onChange={(value) => setForm((s) => ({ ...s, fullName: value }))} placeholder="As on driving licence" autoComplete="name" />
             <Field label="Mobile number" value={form.phone} onChange={(value) => setForm((s) => ({ ...s, phone: value }))} type="tel" autoComplete="tel" placeholder="+91…" />
@@ -491,7 +529,7 @@ function CaptainRegularApp() {
             {!REQUIRED_CAPTAIN_DOCUMENTS.every(kind=>savedDocuments.includes(kind)) ? <p role="status" className="text-xs text-amber-800">Upload the six required files above to enable submission. Documents are saved individually.</p> : null}
             {error ? <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p> : null}
             <Button type="submit" disabled={submitting || documentUploading || !REQUIRED_CAPTAIN_DOCUMENTS.every(kind=>savedDocuments.includes(kind)) || !form.drivingLicence || !form.commercialPermit || !form.insurance || form.licenceIdentifier.trim().length < 4 || !form.licenceExpiresOn || !form.commercialPermitExpiresOn || !form.insuranceExpiresOn} variant="yellow">
-              {submitting ? "Submitting…" : translate("submit")}
+              {submitting ? "Submitting…" : portal.application ? "Resubmit corrected application" : translate("submit")}
             </Button>
           </form>
           <p className="mt-4 text-xs text-neutral-500">Kida does not accept private vehicles as commercial partners. Approval depends on document, vehicle and local operating-rule verification.</p>
