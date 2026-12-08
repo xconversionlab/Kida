@@ -431,12 +431,7 @@ export const useRaah = create<RaahState>()(
         const km = typeof routeDistanceKm === "number" && Number.isFinite(routeDistanceKm) && routeDistanceKm > 0
           ? routeDistanceKm
           : Math.round(previewDistanceKm * 10) / 10;
-        const fare = quoteRide(s.vehicle, km, place.kind, s.promo);
-        if (backendBooking?.isFreeRide) {
-          fare.discount = fare.total;
-          fare.total = 0;
-          fare.promoCode = "KIDA_6TH_RIDE_FREE";
-        }
+        const fare = quoteRide(s.vehicle, km, place.kind, null);
         if (typeof roadDurationMinutes === "number" && Number.isFinite(roadDurationMinutes) && roadDurationMinutes > 0) {
           fare.minutes = Math.ceil(roadDurationMinutes);
         }
@@ -446,7 +441,7 @@ export const useRaah = create<RaahState>()(
           id: backendBooking?.id ?? uid("ride"),
           backendBookingId: backendBooking?.id,
           backendStatus: backendBooking?.status,
-          isCustomerRewardRide: backendBooking?.isFreeRide ?? false,
+          isCustomerRewardRide: false,
           status: scheduled ? "scheduled" : "searching",
           pickup: s.pickup,
           drop: s.drop,
@@ -468,18 +463,14 @@ export const useRaah = create<RaahState>()(
           rides: [ride, ...s.rides],
           activeRideId: scheduled ? null : ride.id,
           selectedRideId: ride.id,
-          usedPromos: s.promo?.ok && s.promo.code ? [...s.usedPromos, s.promo.code] : s.usedPromos,
+          usedPromos: [],
           promo: null,
           promoInput: "",
           when: "now",
           stops: [],
           screen: scheduled ? "history" : "assigning",
           stack: [],
-          toast: backendBooking?.isFreeRide
-            ? "Your sixth-ride reward is reserved. Kida will fund the Captain payout."
-            : backendBooking
-              ? "Your Kida ride request is live. We will update this screen when a Captain accepts it."
-              : t(s.lang, "booked"),
+          toast: backendBooking ? "Your Kida ride request is live." : t(s.lang, "booked"),
         });
         if (s.voiceOn) speak(s.lang, t(s.lang, "booked"));
       },

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 260">
+<defs><linearGradient id="b" x2="0" y2="1"><stop stop-color="#34373d"/><stop offset="1" stop-color="#101318"/></linearGradient></defs>
+<rect width="420" height="260" rx="22" fill="#f6f6f4"/><ellipse cx="210" cy="228" rx="145" ry="16" fill="#d5d5d3"/>
+<circle cx="103" cy="188" r="57" fill="#202226" stroke="#e7b900" stroke-width="6"/><circle cx="103" cy="188" r="29" fill="#a5a9af"/>
+<circle cx="329" cy="188" r="57" fill="#202226" stroke="#e7b900" stroke-width="6"/><circle cx="329" cy="188" r="29" fill="#a5a9af"/>
+<path d="M92 180L168 111L261 103L333 184L244 189L184 174L138 190Z" fill="url(#b)" stroke="#111" stroke-width="6"/>
+<path d="M162 111L184 77L269 77L286 92L261 104Z" fill="#1a1b20"/><path d="M148 114L249 112L215 152L139 153Z" fill="#ffcd25"/>
+<path d="M209 129h31l-13 18h-24Z" fill="#171717"/><path d="M275 98L294 59L323 39" stroke="#222" stroke-width="8" fill="none"/>
+<path d="M305 38L345 38" stroke="#222" stroke-width="8"/><path d="M306 91l32 93" stroke="#4b4e52" stroke-width="9"/>
+<rect x="302" y="95" width="109" height="30" rx="5" fill="#ffcf25" stroke="#161616" stroke-width="3"/>
+<text x="356" y="116" text-anchor="middle" font-size="16" font-weight="bold" fill="#121212">TN 38 BT</text>
+<path d="M125 115L167 67L237 68" stroke="#313131" stroke-width="8" fill="none"/><circle cx="330" cy="70" r="12" fill="#e1f7ff"/>
+</svg>

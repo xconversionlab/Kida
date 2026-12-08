@@ -135,8 +135,8 @@ export function HomeScreen() {
         </div>
         <button type="button" onClick={() => tab("offers")} className="flex w-full items-center justify-between rounded-2xl bg-accent-soft px-4 py-3 text-left">
           <span>
-            <span className="block text-sm font-semibold text-accent">{copy("offers")}</span>
-            <span className="text-sm text-ink">Offers, referrals and ride rewards</span>
+            <span className="block text-sm font-semibold text-accent">Customer fare policy</span>
+            <span className="text-sm text-ink">Additional ₹1/km customer platform fee</span>
           </span>
         </button>
       </div>

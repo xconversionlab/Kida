@@ -66,7 +66,7 @@ const createBookingSchema = z.object({
   stops: z.array(selectionSchema).max(3).default([]),
   scheduledFor: z.string().datetime().nullable().optional(),
   farePreview: farePreviewSchema.nullable().optional(),
-  customerRewardCode: z.enum(["KIDA_6TH_RIDE_FREE"]).nullable().optional(),
+  customerRewardCode: z.null().optional(),
   tripPin: z.string().regex(/^\\d{4}$/).optional(),
 }).strict().superRefine((data, ctx) => {
   if (data.serviceMode === "ride" && !data.tripPin) {
@@ -234,61 +234,6 @@ export const createMyBooking = createServerFn({ method: "POST" })
       return { ...booking, tripPin: decryptTripPin(booking.id, trip_pin_ciphertext) };
     }
 
-    let customerRewardCycle: number | null = null;
-    if (data.customerRewardCode === "KIDA_6TH_RIDE_FREE") {
-      const eligibleCab = data.vehicleId === "mini" || data.vehicleId === "sedan" || data.vehicleId === "xl";
-      if (!eligibleCab) throw new Error("The sixth-ride reward is available for cab categories only.");
-      if (!data.farePreview) {
-        throw new Error("A fare preview is required before using the sixth-ride reward.");
-      }
-      const verifiedRoadDistanceKm = await getVerifiedRoadDistanceKm([
-        data.pickup,
-        ...data.stops,
-        data.dropoff,
-      ]);
-      if (verifiedRoadDistanceKm >= 7) {
-        throw new Error("The sixth-ride reward applies only to a verified road route below 7 km.");
-      }
-      const rewardState = await sql.query<{
-        paid_completed_since_last_free: number;
-        completed_free_rides: number;
-        active_free_ride: boolean;
-      }>(
-        `with last_free as (
-           select max(coalesce(completed_at, updated_at)) as completed_at
-             from public.kida_bookings
-            where user_id = $1 and is_free_ride = true and status = 'completed'
-         )
-         select
-           (select count(*)::int
-              from public.kida_bookings b
-              cross join last_free lf
-             where b.user_id = $1
-               and b.status = 'completed'
-               and b.is_free_ride = false
-               and coalesce((b.client_fare_preview->>'total')::numeric, 0) > 0
-               and coalesce(b.completed_at, b.updated_at) > coalesce(lf.completed_at, '-infinity'::timestamptz)
-           ) as paid_completed_since_last_free,
-           (select count(*)::int
-              from public.kida_bookings
-             where user_id = $1 and is_free_ride = true and status = 'completed'
-           ) as completed_free_rides,
-           exists (
-             select 1
-               from public.kida_bookings
-              where user_id = $1
-                and is_free_ride = true
-                and status in ('requested','searching','accepted','captain_arriving','arrived','in_progress')
-           ) as active_free_ride`,
-        [context.userId],
-      );
-      const state = rewardState[0];
-      if (!state || state.active_free_ride || state.paid_completed_since_last_free < 5) {
-        throw new Error("Complete five paid rides before using the sixth-ride reward.");
-      }
-      customerRewardCycle = state.completed_free_rides + 1;
-    }
-
     const pickup = JSON.stringify(persistSelection(data.pickup));
     const dropoff = JSON.stringify(persistSelection(data.dropoff));
     const stops = JSON.stringify(data.stops.map(persistSelection));
@@ -354,8 +299,8 @@ export const createMyBooking = createServerFn({ method: "POST" })
         stops,
         scheduledFor,
         farePreview,
-        Boolean(customerRewardCycle),
-        customerRewardCycle,
+        false,
+        null,
         pinCredentials?.tripPinHash ?? null,
         pinCredentials?.tripPinCiphertext ?? null,
       ],
@@ -627,7 +572,7 @@ export const requestMyTripChange = createServerFn({ method: "POST" })
     `,[data.bookingId,context.userId]);
     const booking=rows[0];
     if(!booking || !booking.captain_user_id) throw new Error("Route changes are available only during your active Kida trip.");
-    if(booking.is_free_ride || Number(booking.client_fare_preview?.discount ?? 0)>0 || Boolean(booking.client_fare_preview?.promoCode)) {
+    if(booking.is_free_ride) {
       throw new Error("This trip has a promotional fare. Kida operations must confirm the revised promotional fare before a route change can be requested.");
     }
     const perKm:Record<string,number>={bike:15,auto:20,mini:22,sedan:25,xl:30};

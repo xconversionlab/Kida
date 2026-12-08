@@ -59,40 +59,9 @@ export interface PromoResult {
 }
 
 export function resolvePromo(
-  raw: string,
-  subtotal: number,
-  vehicle: VehicleId,
-  kind: PlaceKind,
-  used: string[],
+  _raw: string, _subtotal: number, _vehicle: VehicleId, _kind: PlaceKind, _used: string[],
 ): PromoResult {
-  const code = raw.trim().toUpperCase();
-  if (!code) return { ok: false, code: null, discount: 0, reason: "empty" };
-  if (used.includes(code) && code === "KIDA50") {
-    return { ok: false, code, discount: 0, reason: "used" };
-  }
-  if (code === "KIDA50") {
-    return { ok: true, code, discount: Math.min(50, subtotal), reason: "first" };
-  }
-  if (code === "FEST25") {
-    return { ok: true, code, discount: Math.min(40, Math.round(subtotal * 0.1)), reason: "fest" };
-  }
-  if (code === "VILLAGE20") {
-    if ((vehicle === "bike" || vehicle === "auto") && (kind === "village" || kind === "town")) {
-      return { ok: true, code, discount: Math.min(20, subtotal), reason: "village" };
-    }
-    return { ok: false, code, discount: 0, reason: "village-only" };
-  }
-  if (code === "CITY15") {
-    if (kind === "metro" || kind === "city") {
-      return { ok: true, code, discount: Math.min(15, subtotal), reason: "city" };
-    }
-    return { ok: false, code, discount: 0, reason: "city-only" };
-  }
-  if (code === "REFER75") {
-    if (used.includes(code)) return { ok: false, code, discount: 0, reason: "used" };
-    return { ok: true, code, discount: Math.min(75, subtotal), reason: "refer" };
-  }
-  return { ok: false, code, discount: 0, reason: "unknown" };
+  return { ok: false, code: null, discount: 0, reason: "offers-disabled" };
 }
 
 export function quoteRide(
@@ -106,7 +75,7 @@ export function quoteRide(
   const base = meta.base;
   const distanceCharge = Math.round(meta.perKm * km);
   const waiting = 0;
-  const discount = promo?.ok ? promo.discount : 0;
+  const discount = 0;
   const taxable = Math.max(0, base + distanceCharge + waiting - discount);
   // The client supplied per-kilometre rates are shown as the fare. Tax/base/minimum
   // add-ons are not introduced until the client approves them.
@@ -126,7 +95,7 @@ export function quoteRide(
     tax,
     discount,
     total,
-    promoCode: promo?.ok ? promo.code : null,
+    promoCode: null,
     availability: avail,
   };
 }
