@@ -23,7 +23,6 @@ const applicationSchema = z.object({
   confirmsValidDrivingLicence: z.literal(true),
   confirmsCommercialPermit: z.literal(true),
   confirmsValidInsurance: z.literal(true),
-  photoUrl: z.string().url().max(2048).refine((value) => value.startsWith("https://"), "A secure HTTPS photo link is required."),
   licenceIdentifier: z.string().trim().min(4).max(64),
   licenceExpiresOn: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/),
   commercialPermitExpiresOn: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/),
@@ -79,7 +78,7 @@ type ApplicationRow = {
   vehicle_make_model: string;
   vehicle_colour: string;
   service_city: string;
-  photo_url: string;
+  photo_url: string | null;
   licence_identifier: string;
   licence_expires_on: string;
   commercial_permit_expires_on: string;
@@ -148,6 +147,11 @@ export const applyForCaptain = createServerFn({ method: "POST" })
       [context.userId],
     );
     if (existingRole[0]) throw new Error("This account is already registered as a Kida Captain.");
+    const verifiedFiles = await sql.query<{kind:string}>(
+      "select kind from public.kida_captain_documents where captain_user_id=$1", [context.userId]);
+    const requiredFiles=["profile_photo","driving_licence_front","driving_licence_back","vehicle_rc","commercial_permit","insurance"];
+    const missingFiles=requiredFiles.filter(kind=>!verifiedFiles.some(f=>f.kind===kind));
+    if(missingFiles.length)throw new Error("Please upload the required Captain photograph, licence (both sides), RC, permit and insurance first.");
 
     const inserted = await sql.query<ApplicationRow>(
       `insert into public.kida_captain_applications
@@ -203,7 +207,7 @@ export const applyForCaptain = createServerFn({ method: "POST" })
         data.confirmsValidDrivingLicence,
         data.confirmsCommercialPermit,
         data.confirmsValidInsurance,
-        data.photoUrl,
+        null,
         data.licenceIdentifier,
         data.licenceExpiresOn,
         data.commercialPermitExpiresOn,

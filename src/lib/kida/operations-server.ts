@@ -267,6 +267,15 @@ export const reviewCaptainApplication = createServerFn({ method: "POST" })
       throw new Error("Approval requires verification of identity, driving licence, commercial permit, insurance, fitness/PUC and vehicle registration.");
     }
 
+    if (data.decision === "approved") {
+      const files=await sql.query<{kind:string}>(
+        "select d.kind from public.kida_captain_documents d join public.kida_captain_applications a on a.user_id=d.captain_user_id where a.id=$1::uuid",
+        [data.applicationId]);
+      const needed=["profile_photo","driving_licence_front","driving_licence_back","vehicle_rc","commercial_permit","insurance"];
+      if(needed.some(kind=>!files.some(f=>f.kind===kind)))
+        throw new Error("Approval requires all six uploaded identity and vehicle documents.");
+    }
+
     const rows = await sql.query<{ id: string; status: ApplicationStatus }>(
       [
         "with target as materialized (",

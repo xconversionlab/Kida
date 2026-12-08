@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { EmailPasswordForm } from "@/components/auth/EmailPasswordForm";
+import { CaptainDocumentUpload, REQUIRED_CAPTAIN_DOCUMENTS } from "@/components/kida/CaptainDocumentUpload";
+import type { KidaDocumentKind } from "@/lib/kida/captain-documents-server";
 import { KidaPortalGate } from "@/components/auth/KidaPortalGate";
 import { AccountSecurityPanel } from "@/components/auth/AccountSecurityPanel";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
@@ -30,7 +32,6 @@ type ApplicationForm = {
   vehicleMakeModel: string;
   vehicleColour: string;
   serviceCity: string;
-  photoUrl: string;
   licenceIdentifier: string;
   licenceExpiresOn: string;
   commercialPermitExpiresOn: string;
@@ -50,7 +51,6 @@ const initialForm: ApplicationForm = {
   vehicleMakeModel: "",
   vehicleColour: "",
   serviceCity: "",
-  photoUrl: "",
   licenceIdentifier: "",
   licenceExpiresOn: "",
   commercialPermitExpiresOn: "",
@@ -172,6 +172,10 @@ function CaptainRegularApp() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [form, setForm] = useState<ApplicationForm>(initialForm);
+  const [savedDocuments,setSavedDocuments] = useState<KidaDocumentKind[]>([]);
+  const [documentUploading,setDocumentUploading] = useState(false);
+  const onDocumentsUpdate=useCallback((kinds:KidaDocumentKind[])=>setSavedDocuments(kinds),[]);
+  const onDocumentBusy=useCallback((busy:boolean)=>setDocumentUploading(busy),[]);
   const [submitting, setSubmitting] = useState(false);
   const [tripPin, setTripPin] = useState("");
   const [tripBusy, setTripBusy] = useState(false);
@@ -270,7 +274,11 @@ function CaptainRegularApp() {
     setError("");
     setNotice("");
     try {
-      const phone = form.phone.replace(/[\s()-]/g, "");
+      const digits = form.phone.replace(/\D/g, "");
+      const phone = digits.length === 10 ? "+91"+digits : (form.phone.startsWith("+") ? "+"+digits : digits);
+      const missing=REQUIRED_CAPTAIN_DOCUMENTS.filter(kind=>!savedDocuments.includes(kind));
+      if(missing.length)throw new Error("Please upload all six required photos/documents before submitting.");
+      if(documentUploading)throw new Error("Finish uploading documents before submitting.");
       await applyForCaptain({
         data: {
           fullName: form.fullName.trim(),
@@ -280,7 +288,6 @@ function CaptainRegularApp() {
           vehicleMakeModel: form.vehicleMakeModel.trim(),
           vehicleColour: form.vehicleColour.trim(),
           serviceCity: form.serviceCity.trim(),
-          photoUrl: form.photoUrl.trim(),
           licenceIdentifier: form.licenceIdentifier.trim(),
           licenceExpiresOn: form.licenceExpiresOn,
           commercialPermitExpiresOn: form.commercialPermitExpiresOn,
@@ -456,8 +463,7 @@ function CaptainRegularApp() {
             <Field label="Vehicle make and model" value={form.vehicleMakeModel} onChange={(value) => setForm((s) => ({ ...s, vehicleMakeModel: value }))} placeholder="e.g. vehicle make and model" />
             <Field label="Vehicle colour" value={form.vehicleColour} onChange={(value) => setForm((s) => ({ ...s, vehicleColour: value }))} placeholder="e.g. white" />
             <Field label="Operating city" value={form.serviceCity} onChange={(value) => setForm((s) => ({ ...s, serviceCity: value }))} placeholder="e.g. Coimbatore" />
-            <Field label="Captain photograph URL (secure HTTPS hosted image)" value={form.photoUrl} onChange={(value) => setForm((s) => ({ ...s, photoUrl: value }))} type="url" placeholder="https://…/captain-photo.jpg" />
-            <p className="-mt-3 text-xs text-neutral-500">Use a secure hosted image link. Direct photo uploads require Kida to connect an approved storage provider.</p>
+            <CaptainDocumentUpload onUpdate={onDocumentsUpdate} onBusy={onDocumentBusy} />
             <Field label="Driving licence ID / ULIN" value={form.licenceIdentifier} onChange={(value) => setForm((s) => ({ ...s, licenceIdentifier: value }))} placeholder="As printed on the licence" />
             <p className="-mt-3 text-xs text-neutral-500">The client must confirm the exact ULIN issuing authority and format.</p>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -482,7 +488,9 @@ function CaptainRegularApp() {
                 </label>
               ))}
             </div>
-            <Button type="submit" disabled={submitting || !form.drivingLicence || !form.commercialPermit || !form.insurance || !form.photoUrl.startsWith("https://") || form.licenceIdentifier.trim().length < 4 || !form.licenceExpiresOn || !form.commercialPermitExpiresOn || !form.insuranceExpiresOn} variant="yellow">
+            {!REQUIRED_CAPTAIN_DOCUMENTS.every(kind=>savedDocuments.includes(kind)) ? <p role="status" className="text-xs text-amber-800">Upload the six required files above to enable submission. Documents are saved individually.</p> : null}
+            {error ? <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p> : null}
+            <Button type="submit" disabled={submitting || documentUploading || !REQUIRED_CAPTAIN_DOCUMENTS.every(kind=>savedDocuments.includes(kind)) || !form.drivingLicence || !form.commercialPermit || !form.insurance || form.licenceIdentifier.trim().length < 4 || !form.licenceExpiresOn || !form.commercialPermitExpiresOn || !form.insuranceExpiresOn} variant="yellow">
               {submitting ? "Submitting…" : translate("submit")}
             </Button>
           </form>

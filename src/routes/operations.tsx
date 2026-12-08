@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { EmailPasswordForm } from "@/components/auth/EmailPasswordForm";
+import { listCaptainReviewDocuments, readCaptainReviewDocument, type KidaDocumentKind } from "@/lib/kida/captain-documents-server";
 import { signOut } from "@/lib/auth/client";
 import { KidaPortalGate } from "@/components/auth/KidaPortalGate";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
@@ -92,6 +93,9 @@ function OperationsDashboard() {
   const [refreshing, setRefreshing] = useState(false);
   const [settlementReference, setSettlementReference] = useState("");
   const [staffEmail, setStaffEmail] = useState("");
+  const [evidence, setEvidence] = useState<{kind:KidaDocumentKind;filename:string;content_type:string;size_bytes:number}[]>([]);
+  const [evidenceError, setEvidenceError] = useState("");
+  const [openedEvidence, setOpenedEvidence] = useState<{filename:string;url:string;contentType:string}|null>(null);
   const [grantingStaff, setGrantingStaff] = useState(false);
   const [staffNotice, setStaffNotice] = useState("");
   const [settlingFee, setSettlingFee] = useState(false);
@@ -147,6 +151,27 @@ function OperationsDashboard() {
   }, [user, refresh]);
 
   const selected = dashboard?.applications.find((item) => item.id === selectedId) ?? null;
+  useEffect(()=>{
+    if(!selected?.user_id || accessDenied){setEvidence([]);return;}
+    let live=true;
+    setEvidence([]);setEvidenceError("");setOpenedEvidence(null);
+    void listCaptainReviewDocuments({data:{captainUserId:selected.user_id}})
+      .then(rows=>{if(live)setEvidence(rows);})
+      .catch(e=>{if(live)setEvidenceError(e instanceof Error?e.message:"Unable to load uploaded documents.");});
+    return ()=>{live=false;};
+  },[selected?.user_id,accessDenied]);
+  async function openCaptainEvidence(kind:KidaDocumentKind){
+    if(!selected)return;
+    setEvidenceError("");
+    try{
+      const file=await readCaptainReviewDocument({data:{captainUserId:selected.user_id,kind}});
+      const decoded=atob(file.base64);
+      const bytes=Uint8Array.from(decoded,c=>c.charCodeAt(0));
+      const blob=new Blob([bytes],{type:file.content_type});
+      const url=URL.createObjectURL(blob);
+      setOpenedEvidence(old=>{if(old)URL.revokeObjectURL(old.url);return {filename:file.filename,url,contentType:file.content_type};});
+    }catch(e){setEvidenceError(e instanceof Error?e.message:"Could not open this file.");}
+  }
   const filteredApplications = useMemo(() => {
     const items = dashboard?.applications ?? [];
     if (filter === "needs_review") return items.filter((item) => item.status === "pending_review" || item.status === "needs_changes");
@@ -526,15 +551,35 @@ function OperationsDashboard() {
                   <Info label="PUC expiry" value={selected.puc_expires_on || "Not supplied / not applicable"} />
                 </div>
                 <div className="mt-5 border-t border-neutral-100 pt-4">
-                  <Eyebrow>Customer-facing Captain photograph</Eyebrow>
-                  <div className="mt-3 flex items-center gap-4">
-                    <img src={selected.photo_url} alt={selected.full_name + " Captain applicant photograph"} className="size-20 rounded-2xl border border-neutral-200 object-cover" />
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold">Applicant-hosted image</p>
-                      <a className="break-all text-xs text-blue-700 underline" href={selected.photo_url} target="_blank" rel="noreferrer">Open photo source</a>
-                      <p className="mt-1 text-xs text-neutral-500">Check that the photo is authentic and suitable before marking the Captain photograph as verified.</p>
-                    </div>
+                  <Eyebrow>Private Captain and vehicle documents</Eyebrow>
+                  <p className="mt-2 text-xs text-neutral-600">Files are stored privately. Only authorised Operations administrators can retrieve them after a Captain submits an application. Inspect both sides of the driving licence, registration, permit, insurance and the Captain's portrait before approving.</p>
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                    {([
+                      ["profile_photo","Captain portrait photo"],
+                      ["driving_licence_front","Driving licence · front"],
+                      ["driving_licence_back","Driving licence · back"],
+                      ["vehicle_rc","Vehicle registration certificate"],
+                      ["commercial_permit","Commercial permit"],
+                      ["insurance","Insurance certificate"],
+                      ["fitness","Fitness certificate"],
+                      ["puc","PUC certificate"],
+                    ] as [KidaDocumentKind,string][]).map(([kind,label])=>{
+                      const uploaded=evidence.find(e=>e.kind===kind);
+                      return <button key={kind} type="button" disabled={!uploaded}
+                        onClick={()=>void openCaptainEvidence(kind)}
+                        className="rounded-xl border border-neutral-200 p-3 text-left text-sm disabled:opacity-50">
+                        <span className="block font-semibold">{label}</span>
+                        <span className="block truncate text-xs text-neutral-500">{uploaded?"View / download · "+uploaded.filename:"Not uploaded"}</span>
+                      </button>;
+                    })}
                   </div>
+                  {evidenceError?<p role="alert" className="mt-3 text-sm text-red-700">{evidenceError}</p>:null}
+                  {openedEvidence?<div className="mt-3 rounded-xl border border-neutral-200 p-3">
+                    <p className="truncate text-sm font-bold">{openedEvidence.filename}</p>
+                    {openedEvidence.contentType.startsWith("image/")?<img src={openedEvidence.url} alt="Private Captain document provided for Operations review" className="mt-2 max-h-80 w-auto rounded-lg object-contain" />:<p className="mt-2 text-xs">PDF document — download to view securely.</p>}
+                    <a href={openedEvidence.url} download={openedEvidence.filename} className="mt-2 inline-block text-sm font-bold text-blue-700 underline">Download selected document</a>
+                    <button type="button" className="ml-4 text-sm underline" onClick={()=>{URL.revokeObjectURL(openedEvidence.url);setOpenedEvidence(null);}}>Close preview</button>
+                  </div>:null}
                 </div>
                 <div className="mt-5 border-t border-neutral-100 pt-4">
                   <Eyebrow>Vehicle information</Eyebrow>
