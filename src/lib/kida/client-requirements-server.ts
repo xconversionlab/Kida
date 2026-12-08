@@ -105,6 +105,7 @@ export const saveKidaCampaign = createServerFn({ method: "POST" })
   .validator((input: unknown) => campaignInputSchema.parse(input))
   .middleware([authMiddleware])
   .handler(async ({ context, data }) => {
+    throw new Error("Customer discount campaigns are disabled by the Kida client.");
     const sql = await getSql();
     await requireAdmin(sql, context.userId);
     const values = [
@@ -150,6 +151,7 @@ export const setKidaCampaignStatus = createServerFn({ method: "POST" })
   .validator((input: unknown) => campaignStatusSchema.parse(input))
   .middleware([authMiddleware])
   .handler(async ({ context, data }) => {
+    throw new Error("Customer discount campaigns are disabled by the Kida client.");
     const sql = await getSql();
     await requireAdmin(sql, context.userId);
     if (data.status === "active") {
