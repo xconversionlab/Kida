@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth/client";
+import { claimKidaPortal, type KidaPortal } from "@/lib/kida/account-portals-server";
 
 type EmailPasswordFormProps = {
   callbackURL?: string;
@@ -26,7 +27,7 @@ export function EmailPasswordForm({
       if (mode === "forgot") {
         const result = await authClient.requestPasswordReset({ email: email.trim(), redirectTo: `${window.location.origin}/reset-password` });
         if (result.error) throw new Error(result.error.message || "Unable to request password reset.");
-        setNotice("If this email belongs to a Kida account, a recovery link has been sent. Check your inbox and spam folder.");
+        setNotice("If your account is eligible for email recovery, check your inbox. Resend test-mode cannot deliver to arbitrary email addresses until a verified sending domain is configured.");
         return;
       }
       const normalizedEmail=email.trim().toLowerCase();
@@ -51,10 +52,44 @@ export function EmailPasswordForm({
         throw new Error(message);
       }
 
-      // Better Auth signs the user in after successful registration.
-      // Navigate to the selected portal immediately; do not force a second signup.
-      // The same Kida Vercel origin is shared by each app, while portal
-      // privileges are independently enforced server-side after login.
+      // Android WebView must persist the host-only secure session cookie.
+      // A successful sign-in HTTP response alone does not prove that the
+      // subsequent authenticated Captain API calls will work.
+      let sessionUserId: string | null = null;
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        const response = await fetch("/api/auth/get-session", {
+          method: "GET", credentials: "same-origin", cache: "no-store",
+        });
+        if (response.ok) {
+          const body: unknown = await response.json().catch(() => null);
+          if (body && typeof body === "object" && "user" in body) {
+            const account = (body as { user?: { id?: string } }).user;
+            sessionUserId = typeof account?.id === "string" ? account.id : null;
+          }
+        }
+        if (sessionUserId) break;
+        if (attempt < 2) await new Promise<void>(resolve => setTimeout(resolve, 300));
+      }
+      if (!sessionUserId) {
+        setMode("sign-in");
+        setPassword("");
+        throw new Error("Your account request was accepted, but this device did not retain its secure login session. Update Android System WebView and Chrome, reopen Kida Captain and sign in. Your account was not deleted.");
+      }
+      const portal: KidaPortal =
+        callbackURL.startsWith("/captain") ? "captain" :
+        callbackURL.startsWith("/operations") ? "operations" : "customer";
+      try {
+        await claimKidaPortal({ data: { portal } });
+      } catch (cause) {
+        const message = cause instanceof Error ? cause.message : "Unable to check Kida account access.";
+        if (/different email|wrong kida app|belongs to|reserved for/i.test(message.toLowerCase())) {
+          await authClient.signOut().catch(() => undefined);
+          setMode("sign-in");
+          setPassword("");
+          throw new Error("This email is already assigned to another Kida application. Sign in with a dedicated " + portal + " email, or create a new account for " + portal + ". Do not delete your existing account.");
+        }
+        throw new Error("Your login succeeded but Kida could not confirm " + portal + " permissions. Check your internet connection and retry. " + message);
+      }
       window.location.assign(callbackURL);
     } catch (cause) {
       setError(

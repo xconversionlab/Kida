@@ -22,16 +22,29 @@ async function prepareFile(file:File,kind:KidaDocumentKind):Promise<{contentType
  if(kind==="profile_photo"&&type==="application/pdf")
    throw new Error("Choose an actual picture for your profile photo.");
  if(type.startsWith("image/") && (file.size > 600_000 || kind==="profile_photo")){
-   const image=await createImageBitmap(file);
+   // Some older Android WebViews do not implement createImageBitmap.
+   // Fall back to a normal image element instead of failing all uploads.
+   let image: ImageBitmap | HTMLImageElement;
+   let sourceUrl: string | null = null;
+   if(typeof createImageBitmap === "function") image=await createImageBitmap(file);
+   else {
+     sourceUrl=URL.createObjectURL(file);
+     const element=new Image();
+     element.src=sourceUrl;
+     await new Promise<void>((resolve,reject)=>{element.onload=()=>resolve();element.onerror=()=>reject(new Error("Could not open this photo."));});
+     image=element;
+   }
    try{
-     const ratio=Math.min(1,1280/Math.max(image.width,image.height));
+     const width=image instanceof HTMLImageElement?image.naturalWidth:image.width;
+     const height=image instanceof HTMLImageElement?image.naturalHeight:image.height;
+     const ratio=Math.min(1,1280/Math.max(width,height));
      const canvas=document.createElement("canvas");
-     canvas.width=Math.max(1,Math.round(image.width*ratio));
-     canvas.height=Math.max(1,Math.round(image.height*ratio));
+     canvas.width=Math.max(1,Math.round(width*ratio));
+     canvas.height=Math.max(1,Math.round(height*ratio));
      canvas.getContext("2d")?.drawImage(image,0,0,canvas.width,canvas.height);
      processed=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error("Could not compress this photo.")),"image/jpeg",0.68));
      type="image/jpeg";
-   }finally{image.close();}
+   }finally{if(image instanceof ImageBitmap)image.close();if(sourceUrl)URL.revokeObjectURL(sourceUrl);}
  }
  if(processed.size>2_500_000)throw new Error("This document is too large. Use a file smaller than 2.5 MB.");
  const dataUrl=await new Promise<string>((resolve,reject)=>{

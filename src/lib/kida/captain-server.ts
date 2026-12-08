@@ -24,11 +24,11 @@ const applicationSchema = z.object({
   confirmsCommercialPermit: z.literal(true),
   confirmsValidInsurance: z.literal(true),
   licenceIdentifier: z.string().trim().min(4).max(64),
-  licenceExpiresOn: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/),
-  commercialPermitExpiresOn: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/),
-  insuranceExpiresOn: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/),
-  fitnessExpiresOn: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).nullable(),
-  pucExpiresOn: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).nullable(),
+  licenceExpiresOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  commercialPermitExpiresOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  insuranceExpiresOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  fitnessExpiresOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+  pucExpiresOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
 }).strict();
 
 const onlineSchema = z.object({ isOnline: z.boolean() }).strict();
