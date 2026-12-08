@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth/client";
-import { useCurrentUserState } from "@/lib/auth/use-current-user";
 
 export function AccountSecurityPanel() {
-  const { user } = useCurrentUserState();
+  const { data } = authClient.useSession();
+  const user = data?.user;
   const [oldPass, setOldPass] = useState("");
   const [newPass, setNewPass] = useState("");
   const [confirmPass, setConfirmPass] = useState("");
