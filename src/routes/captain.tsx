@@ -565,6 +565,12 @@ function CaptainRegularApp() {
       {error ? <Alert>{error}</Alert> : null}
       {notice ? <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p> : null}
 
+      <Card className="border-2 border-yellow-300">
+        <p className="text-xs font-black uppercase tracking-widest text-neutral-500">Captain fare guarantee</p>
+        <p className="mt-1 text-3xl font-black">100% of vehicle fare</p>
+        <p className="mt-2 text-sm text-neutral-700">You keep the full contracted per-kilometre vehicle fare. Kida does not deduct a percentage from your earnings. Customer-paid platform fees, when collected by you, are separately tracked in your Kida ledger.</p>
+      </Card>
+
       <Card>
         <div className="flex items-start justify-between gap-3">
           <div>

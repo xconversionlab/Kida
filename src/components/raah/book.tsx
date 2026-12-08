@@ -188,7 +188,7 @@ export function FareScreen() {
           <span className="font-semibold">{copy("total")}</span>
           <span className="font-display text-3xl tabular">{blocked ? "—" : inr(fare.total)}</span>
         </div>
-        <div className="rounded-2xl border border-line p-3"><p className="text-sm font-semibold">Fare breakdown</p><Row label="Vehicle fare at Captain rate" value={inr(allocation.captainReceives)} /><Row label="Additional customer platform fee" value={inr(allocation.companyCommission)} /><p className="mt-2 text-xs text-muted">The platform fee is added to your fare. No part of the Captain vehicle fare is deducted.</p></div>
+        <div className="rounded-2xl border border-line p-3"><p className="text-sm font-semibold">Fare breakdown</p><Row label="Vehicle fare" value={inr(allocation.captainReceives)} /><Row label="Additional customer platform fee" value={inr(allocation.companyCommission)} /><p className="mt-2 text-xs text-muted">The ₹1/km platform fee is an additional charge paid by the customer.</p></div>
         <p className="text-xs text-muted">{copy("waitingNote")}</p>
         <button type="button" onClick={() => open("payments")} className="flex h-12 w-full items-center justify-between rounded-2xl bg-paper px-3 text-left">
           <span className="text-sm text-muted">{copy("payWith")}</span>

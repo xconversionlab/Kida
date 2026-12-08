@@ -8,7 +8,7 @@ export const LEGAL: Record<LegalDoc, { title: string; body: string[] }> = {
       "Kida is a prototype of a marketplace that would connect customers with independent drivers for bike, auto and cab trips across India.",
       "A booking in this prototype does not create a transport contract. No driver is dispatched and no fare is collected.",
       "Client-approved preview rates are E-Bike ₹15/km, Auto ₹20/km, Mini cab ₹22/km, Sedan ₹25/km and 7-seater cab ₹30/km.",
-      "Customers pay an additional ₹1 per kilometre on top of the vehicle fare. Captains receive the full vehicle-rate fare. Platform fees collected by the Captain appear as payable to Kida in the Captain ledger.",
+      "Customers pay an additional ₹1 per kilometre on top of the vehicle fare.",
       "The company identifiers shown in the app are placeholders until incorporation details are issued.",
     ],
   },
