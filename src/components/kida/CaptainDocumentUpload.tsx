@@ -21,15 +21,15 @@ async function prepareFile(file:File,kind:KidaDocumentKind):Promise<{contentType
    throw new Error("Choose a JPG, PNG, WebP or PDF file.");
  if(kind==="profile_photo"&&type==="application/pdf")
    throw new Error("Choose an actual picture for your profile photo.");
- if(type.startsWith("image/") && file.size > 1_700_000){
+ if(type.startsWith("image/") && (file.size > 600_000 || kind==="profile_photo")){
    const image=await createImageBitmap(file);
    try{
-     const ratio=Math.min(1,1600/Math.max(image.width,image.height));
+     const ratio=Math.min(1,1280/Math.max(image.width,image.height));
      const canvas=document.createElement("canvas");
      canvas.width=Math.max(1,Math.round(image.width*ratio));
      canvas.height=Math.max(1,Math.round(image.height*ratio));
      canvas.getContext("2d")?.drawImage(image,0,0,canvas.width,canvas.height);
-     processed=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error("Could not compress this photo.")),"image/jpeg",0.76));
+     processed=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error("Could not compress this photo.")),"image/jpeg",0.68));
      type="image/jpeg";
    }finally{image.close();}
  }

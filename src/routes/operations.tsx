@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { EmailPasswordForm } from "@/components/auth/EmailPasswordForm";
+import { OperationsIntelligencePanel } from "@/components/kida/OperationsIntelligencePanel";
 import { listCaptainReviewDocuments, readCaptainReviewDocument, type KidaDocumentKind } from "@/lib/kida/captain-documents-server";
 import { signOut } from "@/lib/auth/client";
 import { KidaPortalGate } from "@/components/auth/KidaPortalGate";
@@ -329,6 +330,8 @@ function OperationsDashboard() {
             </div>
           </div>
         </header>
+
+        <OperationsIntelligencePanel />
 
         <section className="flex flex-wrap items-end justify-between gap-3">
           <div>

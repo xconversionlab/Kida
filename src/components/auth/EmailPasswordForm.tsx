@@ -29,12 +29,13 @@ export function EmailPasswordForm({
         setNotice("If this email belongs to a Kida account, a recovery link has been sent. Check your inbox and spam folder.");
         return;
       }
+      const normalizedEmail=email.trim().toLowerCase();
       const result =
         mode === "sign-in"
-          ? await authClient.signIn.email({ email, password, callbackURL })
+          ? await authClient.signIn.email({ email:normalizedEmail, password, callbackURL })
           : await authClient.signUp.email({
               name: name.trim(),
-              email,
+              email:normalizedEmail,
               password,
               callbackURL,
             });
@@ -52,6 +53,8 @@ export function EmailPasswordForm({
 
       // Better Auth signs the user in after successful registration.
       // Navigate to the selected portal immediately; do not force a second signup.
+      // The same Kida Vercel origin is shared by each app, while portal
+      // privileges are independently enforced server-side after login.
       window.location.assign(callbackURL);
     } catch (cause) {
       setError(
