@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { EmailPasswordForm } from "@/components/auth/EmailPasswordForm";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
-import { getOperationsDashboard, reviewCaptainApplication, recordCaptainFeeSettlement } from "@/lib/kida/operations-server";
+import { getOperationsDashboard, reviewCaptainApplication, recordCaptainFeeSettlement, grantOperationsStaffAccess } from "@/lib/kida/operations-server";
 import { SupportDesk } from "@/components/kida/SupportDesk";
 import {
   emptyCaptainDocumentChecks,
@@ -88,6 +88,9 @@ function OperationsDashboard() {
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [settlementReference, setSettlementReference] = useState("");
+  const [staffEmail, setStaffEmail] = useState("");
+  const [grantingStaff, setGrantingStaff] = useState(false);
+  const [staffNotice, setStaffNotice] = useState("");
   const [settlingFee, setSettlingFee] = useState(false);
   const [error, setError] = useState("");
   const [accessDenied, setAccessDenied] = useState(false);
@@ -219,7 +222,7 @@ function OperationsDashboard() {
         <Panel>
           <Eyebrow>Kida internal access</Eyebrow>
           <h1 className="mt-2 text-3xl font-black tracking-tight">Operations sign in</h1>
-          <p className="mt-2 text-sm leading-6 text-neutral-600">Sign in with the Kida account that has been explicitly granted the admin role.</p>
+          <p className="mt-2 text-sm leading-6 text-neutral-600">Sign in with your authorised Operations account, or select Create an account below. New accounts require approval from an existing Kida administrator.</p>
           <EmailPasswordForm callbackURL="/operations" />
         </Panel>
       </PageShell>
@@ -233,7 +236,7 @@ function OperationsDashboard() {
           <Eyebrow>Restricted workspace</Eyebrow>
           <h1 className="mt-2 text-2xl font-black">Operations access required</h1>
           <p className="mt-2 text-sm leading-6 text-neutral-600">This account does not have the Kida admin role. Captain applicants and Captains cannot access application records or review actions.</p>
-          <p className="mt-3 text-xs text-neutral-500">Ask an authorised database owner to provision the operations account using docs/OPERATIONS_DASHBOARD.md.</p>
+          <p className="mt-3 text-xs text-neutral-500">Your registration is complete, but dashboard access requires an existing Operations administrator to approve your verified email.</p>
           <a href="/" className="mt-5 inline-flex min-h-11 items-center rounded-xl border border-neutral-200 px-4 text-sm font-bold">Return to Kida</a>
         </Panel>
       </PageShell>
@@ -396,6 +399,39 @@ function OperationsDashboard() {
               ))}
             </div>
           )}
+        </section>
+
+        <section className="rounded-2xl border border-neutral-200 bg-white p-5">
+          <h2 className="text-xl font-black">Operations staff accounts</h2>
+          <p className="mt-2 text-sm text-neutral-600">
+            New staff register using Create an account on the Operations login screen.
+            For security, registration does not grant administrator access. Only an existing authorised admin can approve a verified email.
+          </p>
+          <form className="mt-4 flex flex-col gap-2 sm:flex-row" onSubmit={async (event) => {
+            event.preventDefault();
+            if (!window.confirm("Grant full Kida Operations administrator access to this verified account?")) return;
+            setGrantingStaff(true);
+            setStaffNotice("");
+            try {
+              const result = await grantOperationsStaffAccess({ data: { staffEmail: staffEmail.trim() } });
+              setStaffNotice("Operations access granted to " + result.email);
+              setStaffEmail("");
+            } catch (err) {
+              setStaffNotice(err instanceof Error ? err.message : "Could not grant access.");
+            } finally {
+              setGrantingStaff(false);
+            }
+          }}>
+            <input type="email" required aria-label="New staff email" placeholder="verified-staff@example.com"
+              value={staffEmail} onChange={(event) => setStaffEmail(event.target.value)}
+              className="min-h-11 min-w-0 flex-1 rounded-xl border border-neutral-200 px-3 text-sm" />
+            <button type="submit" disabled={grantingStaff}
+              className="rounded-xl bg-neutral-950 px-4 py-3 text-sm font-bold text-white disabled:opacity-50">
+              {grantingStaff ? "Granting…" : "Grant administrator access"}
+            </button>
+          </form>
+          {staffNotice ? <p role="status" className="mt-2 text-sm text-neutral-700">{staffNotice}</p> : null}
+          <p className="mt-2 text-xs text-neutral-500">Grant access only to trusted staff. Never share the admin account or approve an unverified email.</p>
         </section>
 
         <SupportDesk />

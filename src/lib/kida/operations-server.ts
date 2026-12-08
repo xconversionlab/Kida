@@ -376,3 +376,42 @@ export const recordCaptainFeeSettlement = createServerFn({ method: "POST" })
     if (!rows[0]) throw new Error("No outstanding platform fees to settle.");
     return rows[0];
   });
+
+/**
+ * Only a currently authorised Kida Operations administrator may grant staff access.
+ * Public signup never creates an admin role.
+ */
+export const grantOperationsStaffAccess = createServerFn({ method: "POST" })
+  .validator((input: unknown) => z.object({
+    staffEmail: z.string().trim().email().max(254),
+  }).strict().parse(input))
+  .middleware([authMiddleware])
+  .handler(async ({ context, data }) => {
+    const sql = await getSql();
+    await requireOperationsAdmin(sql, context.userId);
+    const rows = await sql.query<{ id: string; email: string }>(`
+      with candidate as materialized (
+        select id, email
+          from public."user"
+         where lower(email)=lower($1)
+           and "emailVerified"=true
+           and id <> $2
+         limit 1
+      ), granted as (
+        insert into public.kida_user_roles (user_id,role,created_by)
+        select id,'admin',$2 from candidate
+        on conflict (user_id,role) do nothing
+        returning user_id
+      )
+      select candidate.id,candidate.email
+        from candidate
+       where exists (
+         select 1 from public.kida_user_roles r
+          where r.user_id=candidate.id and r.role='admin'
+       )
+    `, [data.staffEmail,context.userId]);
+    if (!rows[0]) {
+      throw new Error("No verified Kida account found for that email. Ask the staff member to register and verify their email first.");
+    }
+    return { success:true, email:rows[0].email };
+  });
