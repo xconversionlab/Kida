@@ -44,7 +44,7 @@ async function prepareFile(file:File,kind:KidaDocumentKind):Promise<{contentType
      canvas.getContext("2d")?.drawImage(image,0,0,canvas.width,canvas.height);
      processed=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error("Could not compress this photo.")),"image/jpeg",0.68));
      type="image/jpeg";
-   }finally{if(image instanceof ImageBitmap)image.close();if(sourceUrl)URL.revokeObjectURL(sourceUrl);}
+   }finally{if(typeof ImageBitmap !== "undefined" && image instanceof ImageBitmap)image.close();if(sourceUrl)URL.revokeObjectURL(sourceUrl);}
  }
  if(processed.size>2_500_000)throw new Error("This document is too large. Use a file smaller than 2.5 MB.");
  const dataUrl=await new Promise<string>((resolve,reject)=>{
