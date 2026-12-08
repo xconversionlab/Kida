@@ -10,9 +10,9 @@ This wrapper produces a separate Android installation for the Captain workspace.
 
 ## Runtime
 
-The app loads the deployed Captain route from the Kida web application, so an internet connection is required. Captain accounts use the same Better Auth sign-in system as customers, but the server separately verifies the Captain role and administrator-approved Captain profile.
+The app loads the deployed Captain route from the Kida web application, so an internet connection is required. Customer, Captain and Operations accounts have distinct email identities, using the shared Better Auth identity provider and server-enforced portal assignment. A Captain must register with an email dedicated to the Captain app and be approved by Operations before accepting rides.
 
-Location permission is needed while online. The first build tracks location while the app is open; guaranteed background tracking after the app is closed is not included.
+Location permission is needed while online. Location is tracked while the app is active and location permission is granted; guaranteed background tracking after the app is closed is not included. The customer booking flow, Captain approval, GPS and real payment settlement must be tested with approved accounts before live operations.
 
 ## Build
 

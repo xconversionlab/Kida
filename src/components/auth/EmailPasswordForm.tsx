@@ -149,7 +149,7 @@ export function EmailPasswordForm({
         </button>
       </p> : null}
       <p className="mt-3 text-xs leading-5 text-neutral-500">
-        Use the same Kida account in the customer and Captain apps.
+        Customer, Captain and Operations require separate email accounts. Use one dedicated email for this app.
       </p>
     </div>
   );

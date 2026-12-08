@@ -518,7 +518,7 @@ async function getCaptainDailyOnlineMinutes(sql: Awaited<ReturnType<typeof getSq
   return rows[0]?.used_minutes ?? 0;
 }
 
-/** Turn availability on only after admin approval and the required ledger balance are configured. */
+/** Availability requires Captain approval, not being suspended, and outstanding platform fees below ₹100. */
 export const setCaptainAvailability = createServerFn({ method: "POST" })
   .validator((input: unknown) => onlineSchema.parse(input))
   .middleware([captainAuthMiddleware])
@@ -540,7 +540,7 @@ export const setCaptainAvailability = createServerFn({ method: "POST" })
         throw new Error("Your Kida Captain profile must be approved before going online.");
       }
       if (!eligibility[0].can_accept_rides) {
-        throw new Error("Your Captain wallet is not enabled yet. Kida operations must configure the approved opening balance before you can accept trips.");
+        throw new Error("Your Captain account is not eligible to accept rides. Check approval, suspension status and whether outstanding platform fees have reached ₹100.");
       }
     } else {
       const active = await sql.query<{ id: string }>(
